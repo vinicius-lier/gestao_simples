@@ -51,6 +51,16 @@ class FinanceiroPortalTests(TestCase):
         )
         self.client.force_login(self.user)
 
+    def test_painel_mostra_mes_escolhido_e_navega(self):
+        resposta = self.client.get("/financeiro/?mes=2026-09")
+        self.assertContains(resposta, "09/2026")
+        self.assertContains(resposta, "?mes=2026-08")
+        self.assertContains(resposta, "?mes=2026-10")
+        self.assertContains(resposta, "R$ 120")  # mensalidade de 09/2026 no previsto
+        self.assertContains(resposta, "/financeiro/cobrancas/?mes=2026-09")
+        self.assertContains(self.client.get("/financeiro/?mes=2026-12"), "?mes=2027-01")
+        self.assertEqual(self.client.get("/financeiro/?mes=lixo").status_code, 200)
+
     def test_dashboard_mostra_indicadores_e_marca_vencidas(self):
         response = self.client.get("/financeiro/")
         self.assertEqual(response.status_code, 200)
@@ -398,3 +408,4 @@ class EncerrarCobrancaTests(TestCase):
         )
         resposta = self.client.post(f"/financeiro/cobrancas/{mensalidade_b.pk}/encerrar/", {"status": "cancelada"})
         self.assertEqual(resposta.status_code, 404)
+
