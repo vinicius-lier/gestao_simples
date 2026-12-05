@@ -189,12 +189,17 @@ def aluno_form(request, pk=None, matricula_pk=None, nova_matricula=False):
     aluno_ativo_antes = aluno.status == 'ativo' if aluno else False
     data = request.POST if request.method == 'POST' else None
     form = AlunoForm(data, instance=aluno, academia=request.academia)
+    from .forms_recadastramento import ACEITA_FOTO, FotoForm
+    foto_form = FotoForm(data, request.FILES) if request.method == 'POST' and request.FILES.get('foto') else None
     incluir_matricula = not pk or matricula_pk is not None or nova_matricula
     matricula_form = MatriculaForm(data, prefix='matricula', instance=matricula, academia=request.academia) if incluir_matricula else None
     if request.method == 'POST':
         valid = form.is_valid()
         if matricula_form is not None:
             valid = matricula_form.is_valid() and valid
+        if foto_form is not None and not foto_form.is_valid():
+            form.add_error(None, ' '.join(e for erros in foto_form.errors.values() for e in erros))
+            valid = False
         if valid:
             from financeiro.services import iniciar_cobranca, primeira_ativacao
             from .services_matricula import cobrar_taxa_se_primeira
@@ -225,9 +230,13 @@ def aluno_form(request, pk=None, matricula_pk=None, nova_matricula=False):
             except ValidationError as error:
                 form.add_error(None, ValidationError(error.messages))
             else:
+                if foto_form is not None:
+                    aluno.trocar_foto(foto_form.cleaned_data['foto'])
                 messages.success(request, 'Cadastro salvo com sucesso.')
                 return redirect('portal:detalhe', pk=aluno.pk)
-    return render(request, 'portal/form.html', {'form': form, 'matricula_form': matricula_form, 'aluno': aluno})
+    return render(request, 'portal/form.html', {
+        'form': form, 'matricula_form': matricula_form, 'aluno': aluno, 'aceita_foto': ACEITA_FOTO,
+    })
 
 
 @academia_required
