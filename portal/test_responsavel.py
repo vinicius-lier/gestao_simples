@@ -233,7 +233,7 @@ class ResponsavelPortalTests(TestCase):
         self._logar(self.responsavel)
         with patch("integracoes.woovi.services.WooviClient") as mock_client_class:
             resposta = self.client.get(f"/responsavel/mensalidade/{self.mensalidade.pk}/pagar/")
-        self.assertContains(resposta, "já está paga")
+        self.assertContains(resposta, "Pago em ")
         mock_client_class.assert_not_called()
 
     def test_sair_encerra_sessao(self):
