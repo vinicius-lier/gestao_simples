@@ -180,7 +180,7 @@ class ContaPropriaTests(CenarioWoovi, TestCase):
         self.assertEqual(self.client.post(url, data=payload, content_type="application/json").status_code, 400)
         propria = self.cobranca(self.nova_mensalidade(date(2026, 10, 1)), correlation_id="mensalidade-own")
         payload = json.dumps(pago(propria.correlation_id))
-        self.assertEqual(self.client.post("/webhooks/woovi/", data=payload, content_type="application/json").status_code, 400)
+        self.assertEqual(self.client.post("/webhooks/woovi/", data=payload, content_type="application/json").status_code, 401)
         self.assertEqual(self.client.post(url, data=payload, content_type="application/json").status_code, 401)
         self.assertFalse(EventoWebhook.objects.exists())
 
