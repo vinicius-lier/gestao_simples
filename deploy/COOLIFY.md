@@ -156,7 +156,7 @@ Aplicação → **Scheduled Tasks → + Add**:
 
 | Name | Command | Frequency | Timeout |
 |---|---|---|---|
-| `rotina-diaria-cobranca` | `python manage.py enviar_lembretes_cobranca` | `0 9 * * *` | `600` |
+| `rotina-diaria-cobranca` | `python manage.py enviar_lembretes_cobranca` | `0 9 * * *` | `7200` |
 
 > O horário segue o **fuso do servidor**. Com o servidor em UTC (o padrão, e a API do
 > Coolify não altera o fuso), use `0 12 * * *` para rodar às 9h de Brasília.
@@ -167,6 +167,13 @@ Aplicação → **Scheduled Tasks → + Add**:
   mensalidade nova é criada a partir do 2º mês**. Também abre o
   recadastramento anual (no mês escolhido em Alunos → Recadastramento) e
   retoma as mensagens de recadastramento que falharam.
+- **WhatsApp nunca em massa**: as mensagens saem uma a uma, com pausa
+  aleatória de 25 a 75 s (e de 3 a 7 min a cada 10), texto variado e no
+  máximo 40 por execução; o resto sai no dia seguinte. Por isso a rotina
+  pode levar perto de 1 hora: o timeout precisa ser `7200`. Ajustes pelas
+  variáveis `WHATSAPP_PAUSA_MIN`, `WHATSAPP_PAUSA_MAX`,
+  `WHATSAPP_PAUSA_LONGA_A_CADA`, `WHATSAPP_PAUSA_LONGA_MIN`,
+  `WHATSAPP_PAUSA_LONGA_MAX` e `WHATSAPP_MAX_POR_EXECUCAO`.
 - **Repasses do Pix: não têm tarefa agendada.** Quando um Pix é pago, o
   próprio site transfere o saldo para a chave Pix da academia, em segundo
   plano, e volta a cada minuto **só enquanto houver repasse em aberto**

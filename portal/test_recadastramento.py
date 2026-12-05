@@ -141,23 +141,36 @@ class Envio(BaseRecadastramento):
     def test_falha_volta_para_a_fila_e_registra_o_erro(self):
         campanha = self.campanha()
         with patch(ENVIO, side_effect=WhatsAppProviderError('WhatsApp desconectado')):
-            resultado = enviar_pendentes(campanha, pausa=0)
+            resultado = enviar_pendentes(campanha)
         self.assertEqual(resultado, {'enviados': 0, 'falhas': 1})
         pedido = campanha.pedidos.get(atleta=self.ana)
         self.assertEqual((pedido.status, pedido.tentativas_envio), (PedidoRecadastramento.PENDENTE, 1))
         self.assertIn('desconectado', pedido.ultimo_erro)
 
+    @override_settings(WHATSAPP_MAX_POR_EXECUCAO=1)
+    def test_envio_pedido_pela_tela_respeita_o_teto_e_deixa_o_resto_na_fila(self):
+        pai = Responsavel.objects.create(academia=self.a, nome='Pedro Lima', whatsapp='21999991111', cpf='11144477735')
+        Atleta.objects.create(academia=self.a, nome='Lia Lima', responsavel_financeiro=pai)
+        campanha = self.campanha()
+        with patch(ENVIO) as envio:
+            self.assertEqual(enviar_pendentes(campanha)['enviados'], 1)
+        envio.assert_called_once()
+        self.assertEqual(campanha.pedidos.filter(status=PedidoRecadastramento.PENDENTE).count(), 1)
+        with patch(ENVIO) as envio:
+            enviar_pendentes(campanha)  # a próxima rodada (rotina diária) manda o resto
+        envio.assert_called_once()
+
     def test_nao_reenvia_o_que_ja_saiu(self):
         campanha = self.campanha()
         with patch(ENVIO) as envio:
-            enviar_pendentes(campanha, pausa=0)
-            enviar_pendentes(campanha, pausa=0)
+            enviar_pendentes(campanha)
+            enviar_pendentes(campanha)
         self.assertEqual(envio.call_count, 1)
 
     def test_lembrete_para_quem_nao_respondeu(self):
         campanha = self.campanha()
         with patch(ENVIO):
-            enviar_pendentes(campanha, pausa=0)
+            enviar_pendentes(campanha)
         self.client.force_login(self.dona)
         with patch(ENVIO) as envio:
             self.client.post(f'/alunos/recadastramento/{campanha.pk}/acao/', {'acao': 'lembrar'})
@@ -169,7 +182,7 @@ class Envio(BaseRecadastramento):
         self.client.force_login(self.dona)
         self.client.post(f'/alunos/recadastramento/{campanha.pk}/acao/', {'acao': 'encerrar'})
         with patch(ENVIO) as envio:
-            enviar_pendentes(campanha, pausa=0)
+            enviar_pendentes(campanha)
         envio.assert_not_called()
         pedido = campanha.pedidos.get(atleta=self.ana)
         self.client.logout()

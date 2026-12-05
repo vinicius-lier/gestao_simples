@@ -1,3 +1,4 @@
+import logging
 import re
 
 from django.conf import settings
@@ -9,6 +10,8 @@ from financeiro.models import LembreteCobranca, Mensalidade
 from integracoes.whatsapp import enviar_cobranca as _enviar_cobranca_whatsapp
 from integracoes.whatsapp.base import WhatsAppProviderError
 from portal.models import TokenAcessoResponsavel
+
+logger = logging.getLogger(__name__)
 
 _URL_RE = re.compile(r"https?://\S+")
 
@@ -78,7 +81,7 @@ def preparar_payload_n8n(mensalidade, tipo_lembrete, responsavel=None):
     )
 
 
-def enviar_lembretes(hoje=None, academia=None):
+def enviar_lembretes(hoje=None, academia=None, ritmo=None):
     """Manda, uma única vez por mensalidade e por estágio, o lembrete de
     cobrança pelo WhatsApp: 5 dias antes do vencimento, 1 dia antes, no
     dia e quando a mensalidade fica atrasada.
@@ -94,9 +97,21 @@ def enviar_lembretes(hoje=None, academia=None):
     academia ativa e competência dentro da data de fim da matrícula. Dívida
     de quem saiu continua no painel e pode ser cobrada pelo botão manual.
 
+    Nunca em massa: as mensagens saem uma a uma, no ritmo de uma pessoa e
+    até o teto da execução (``integracoes.whatsapp.ritmo``); a fila segue
+    por vencimento (atrasadas e as que vencem hoje primeiro) e o que não
+    couber sai na próxima execução.
+
     Retorna a lista de pks das mensalidades para as quais um lembrete foi
     efetivamente enviado nesta chamada.
     """
+    from integracoes.whatsapp.ritmo import Ritmo, envio_exclusivo
+
+    with envio_exclusivo():
+        return _enviar_lembretes(hoje, academia, ritmo or Ritmo())
+
+
+def _enviar_lembretes(hoje, academia, ritmo):
     hoje = hoje or timezone.localdate()
 
     qs = Mensalidade.objects.em_aberto().filter(
@@ -112,6 +127,7 @@ def enviar_lembretes(hoje=None, academia=None):
     )
     if academia is not None:
         qs = qs.filter(academia=academia)
+    qs = qs.order_by("vencimento", "pk")
 
     gerar_cobranca = getattr(settings, "LEMBRETES_GERAM_COBRANCA_PIX", False)
     enviados = []
@@ -142,6 +158,10 @@ def enviar_lembretes(hoje=None, academia=None):
             # do envio, para o Pix copia-e-cola já existir.
             _garantir_cobranca_silenciosa(mensalidade)
 
+        if ritmo.esgotado:
+            logger.info("Régua de cobrança: teto de mensagens desta execução; o resto sai na próxima.")
+            break
+        ritmo.antes_de_enviar()
         if _enviar_estagio(mensalidade, responsavel, estagio, lembrete):
             enviados.append(mensalidade.pk)
 
