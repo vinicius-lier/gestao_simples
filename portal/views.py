@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -580,15 +581,31 @@ def financeiro_pix_qrcode(request, pk):
     detalhe (mesmo mecanismo de [data-detalhe]). Não chama o provedor: os
     dados do Pix ficam gravados na cobrança."""
     from financeiro.models import Mensalidade
+    from .pix_detalhes import contexto_detalhes
     mensalidade = get_object_or_404(
-        Mensalidade.objects.select_related('matricula__atleta', 'matricula__modalidade', 'matricula__unidade'),
+        Mensalidade.objects.select_related(
+            'academia', 'matricula__atleta__responsavel_financeiro', 'matricula__modalidade',
+            'matricula__turma', 'matricula__unidade',
+        ),
         pk=pk, academia=request.academia,
     )
-    cobranca = mensalidade.cobranca_pix_vigente
+    cobranca = mensalidade.cobranca_pix_vigente if mensalidade.status != 'paga' else None
     erro = None
-    if cobranca is None:
+    if cobranca is None and mensalidade.status != 'paga':
         erro = 'Esta mensalidade não tem um Pix vigente. Gere um novo pela lista de cobranças.'
-    return render(request, 'portal/financeiro_pix.html', {'mensalidade': mensalidade, 'cobranca': cobranca, 'erro': erro})
+    return render(request, 'portal/financeiro_pix.html', {
+        'mensalidade': mensalidade, 'cobranca': cobranca, 'erro': erro,
+        'status_url': reverse('portal:financeiro_pix_status', args=[mensalidade.pk]),
+        **contexto_detalhes(mensalidade, cobranca),
+    })
+
+
+@academia_required
+def financeiro_pix_status(request, pk):
+    """Situação da cobrança para a tela do Pix se atualizar sozinha."""
+    from financeiro.models import Mensalidade
+    status = get_object_or_404(Mensalidade.objects.only('status'), pk=pk, academia=request.academia).status
+    return JsonResponse({'status': status, 'paga': status == 'paga'})
 
 
 @academia_required

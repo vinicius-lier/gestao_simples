@@ -185,3 +185,7 @@ img.perfil-avatar{object-fit:cover;background:#f5ebec}
 .recad-item>.status-badge{justify-self:start}
 .recad-acao{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 @media(max-width:767px){.recad-item{grid-template-columns:minmax(0,1fr) auto;padding:14px 16px}.recad-data{grid-column:1/-1;order:3}.recad-acao{grid-column:1/-1;justify-content:flex-start;order:4}.doc-foto,.documento,.doc-novo{padding-left:16px;padding-right:16px}}
+
+/* Tela do Pix: QR à esquerda, detalhes da cobrança à direita (abaixo no celular). */
+.pix-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+@media (min-width:992px){.pix-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
