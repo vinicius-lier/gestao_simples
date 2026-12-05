@@ -55,6 +55,8 @@ def assinatura_pagar(request):
     fatura = fatura_a_pagar(assinatura)
     if fatura is None:
         return redirect('portal:minha_assinatura')
+    if fatura.ciclo_id:  # emitida pelo Ciclo: paga pelo link dele
+        return redirect(fatura.link_pagamento or 'portal:minha_assinatura')
     erro = None
     try:
         fatura = garantir_pix(fatura)

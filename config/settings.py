@@ -594,3 +594,7 @@ if not DEBUG:
         "SECURE_HSTS_PRELOAD",
         "false",
     ).lower() == "true"
+
+# Faturas da assinatura emitidas pelo Ciclo (webhook assinado com HMAC-SHA256).
+CICLO_KEIKO_WEBHOOK_SECRET = os.getenv("CICLO_KEIKO_WEBHOOK_SECRET", "")
+CICLO_ACADEMIA_ID = os.getenv("CICLO_ACADEMIA_ID", "")

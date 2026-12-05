@@ -30,7 +30,8 @@ class Assinatura(models.Model):
     MOTIVOS_SUSPENSAO = [(INADIMPLENCIA, "Mensalidade em atraso"), (MANUAL, "Suspensa pela plataforma")]
 
     WOOVI = "woovi"
-    GATEWAYS = [(WOOVI, "Pix (Woovi)")]
+    CICLO = "ciclo"  # faturas emitidas pelo Ciclo e recebidas por webhook
+    GATEWAYS = [(WOOVI, "Pix (Woovi)"), (CICLO, "Ciclo")]
 
     academia = models.OneToOneField(Academia, on_delete=models.CASCADE, related_name="assinatura")
     plano = models.CharField(max_length=80, default="Gestão Simples")
@@ -102,6 +103,10 @@ class FaturaAssinatura(models.Model):
     api_base_url = models.URLField(blank=True, editable=False)
     br_code = models.TextField("Pix copia e cola", blank=True)
     pix_expira_em = models.DateTimeField(null=True, blank=True)
+
+    # Fatura emitida pelo Ciclo (gateway "ciclo"): id dela lá e link de pagamento.
+    ciclo_id = models.CharField("id da fatura no Ciclo", max_length=64, unique=True, null=True, blank=True)
+    link_pagamento = models.URLField(max_length=500, blank=True)
 
     criada_em = models.DateTimeField(auto_now_add=True)
     atualizada_em = models.DateTimeField(auto_now=True)

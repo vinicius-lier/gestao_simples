@@ -21,7 +21,7 @@
       </div>
     </div>
     {% if a_pagar %}
-    <div class="perfil-acoes"><a class="btn btn-primary" href="{% url 'portal:assinatura_pagar' %}">Pagar mensalidade</a></div>
+    <div class="perfil-acoes">{% if a_pagar.ciclo_id %}{% if a_pagar.link_pagamento %}<a class="btn btn-primary" href="{{ a_pagar.link_pagamento }}" target="_blank" rel="noopener noreferrer">Pagar mensalidade</a>{% endif %}{% else %}<a class="btn btn-primary" href="{% url 'portal:assinatura_pagar' %}">Pagar mensalidade</a>{% endif %}</div>
     {% endif %}
   </div>
   <dl class="perfil-numeros">
@@ -39,9 +39,15 @@
 </div>
 {% elif atrasada %}
 <div class="alert alert-warning mt-3 mb-0" role="alert">
-  A {{ a_pagar.referencia|lower }} venceu em {{ a_pagar.vencimento|date:'d/m/Y' }}. O acesso continua normal até
-  <strong>{{ a_pagar.fim_da_tolerancia|date:'d/m/Y' }}</strong>; sem pagamento, o painel é suspenso em {{ a_pagar.suspensao_em|date:'d/m/Y' }}.
+  A {{ a_pagar.referencia|lower }} venceu em {{ a_pagar.vencimento|date:'d/m/Y' }}.{% if assinatura.gateway != 'ciclo' %} O acesso continua normal até{% endif %}
+  {% if assinatura.gateway == 'ciclo' %}Use o botão “Pagar mensalidade” para regularizar.{% else %}<strong>{{ a_pagar.fim_da_tolerancia|date:'d/m/Y' }}</strong>; sem pagamento, o painel é suspenso em {{ a_pagar.suspensao_em|date:'d/m/Y' }}.{% endif %}
 </div>
+{% endif %}
+{% if a_pagar.ciclo_id and a_pagar.br_code %}
+<section class="card p-4 mt-3">
+  <h2 class="h6">Pix copia e cola — {{ a_pagar.referencia }}</h2>
+  <p class="small text-break font-monospace mb-0">{{ a_pagar.br_code }}</p>
+</section>
 {% endif %}
 
 <div class="row g-4 mt-1">
@@ -53,7 +59,7 @@
         <dt>Início do serviço</dt><dd>{{ assinatura.inicio|date:'d/m/Y' }}</dd>
         <dt>Valor mensal</dt><dd>R$ {{ assinatura.valor_mensal|floatformat:"2g" }}</dd>
         <dt>Dia de vencimento</dt><dd>Todo dia {{ assinatura.dia_vencimento }}</dd>
-        <dt>Tolerância</dt><dd>{{ assinatura.dias_tolerancia }} dias depois do vencimento</dd>
+        {% if assinatura.gateway != 'ciclo' %}<dt>Tolerância</dt><dd>{{ assinatura.dias_tolerancia }} dias depois do vencimento</dd>{% endif %}
         <dt>Forma de pagamento</dt><dd>Pix</dd>
       </dl>
     </section>
@@ -70,7 +76,7 @@
             <div class="cobranca-info"><strong>{{ f.referencia }}</strong><span>{% if f.tipo == 'mensalidade' %}Vence em {{ f.vencimento|date:'d/m/Y' }}{% else %}Pagamento único{% endif %}</span></div>
             <div class="cobranca-valor">R$ {{ f.valor|floatformat:"2g" }}</div>
             <span class="status-badge status-{{ f.status }}">{% if f.status == 'pendente' %}Aguardando{% else %}{{ f.get_status_display }}{% endif %}</span>
-            <div class="cobranca-acao small text-secondary">{% if f.pago_em %}Pago em {{ f.pago_em|date:'d/m/Y' }}{% else %}—{% endif %}</div>
+            <div class="cobranca-acao small text-secondary">{% if f.pago_em %}Pago em {{ f.pago_em|date:'d/m/Y' }}{% elif f.em_aberto and f.link_pagamento %}<a href="{{ f.link_pagamento }}" target="_blank" rel="noopener noreferrer">Pagar</a>{% else %}—{% endif %}</div>
           </li>
           {% endfor %}
         </ul>
