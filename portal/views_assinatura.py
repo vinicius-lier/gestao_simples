@@ -4,8 +4,9 @@ assinatura suspensa (estas telas ficam fora do bloqueio)."""
 import logging
 
 from django.core.cache import cache
+from django.db.models import BooleanField, ExpressionWrapper, Q
 from django.core.exceptions import PermissionDenied
-from django.http import JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from assinaturas.models import FaturaAssinatura
@@ -37,7 +38,9 @@ def minha_assinatura(request):
             'a_pagar': a_pagar,
             'atrasada': a_pagar is not None and a_pagar.status == FaturaAssinatura.ATRASADA,
             'proximo_vencimento': a_pagar.vencimento if a_pagar else proximo_vencimento_previsto(assinatura),
-            'historico': assinatura.faturas.all()[:24],
+            'historico': assinatura.faturas.defer('comprovante').annotate(
+                tem_comprovante=ExpressionWrapper(Q(comprovante__isnull=False), output_field=BooleanField()),
+            )[:24],
         })
     return render(request, 'portal/assinatura.html', contexto)
 
@@ -79,3 +82,16 @@ def assinatura_status(request, pk):
         conferir_pagamento(fatura)
         fatura.refresh_from_db()
     return JsonResponse({'status': fatura.status, 'paga': fatura.status == FaturaAssinatura.PAGA})
+
+
+@academia_required
+def assinatura_comprovante(request, pk):
+    """Download do comprovante de pagamento que o Ciclo gerou."""
+    _exige_admin(request)
+    fatura = get_object_or_404(FaturaAssinatura, pk=pk, assinatura__academia=request.academia)
+    if not fatura.comprovante:
+        raise Http404
+    resposta = HttpResponse(bytes(fatura.comprovante), content_type='image/png')
+    resposta['Content-Disposition'] = f'attachment; filename="comprovante-{fatura.competencia:%Y-%m}.png"'
+    resposta['Cache-Control'] = 'private, no-store'
+    return resposta

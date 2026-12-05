@@ -107,6 +107,8 @@ class FaturaAssinatura(models.Model):
     # Fatura emitida pelo Ciclo (gateway "ciclo"): id dela lá e link de pagamento.
     ciclo_id = models.CharField("id da fatura no Ciclo", max_length=64, unique=True, null=True, blank=True)
     link_pagamento = models.URLField(max_length=500, blank=True)
+    # Comprovante (PNG) que o Ciclo gera quando a fatura é paga.
+    comprovante = models.BinaryField(null=True, blank=True, editable=False)
 
     criada_em = models.DateTimeField(auto_now_add=True)
     atualizada_em = models.DateTimeField(auto_now=True)
