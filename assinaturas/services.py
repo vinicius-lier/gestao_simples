@@ -79,7 +79,9 @@ def gerar_faturas(hoje=None, criar_pix=True):
 
     hoje = hoje or timezone.localdate()
     criadas = 0
-    assinaturas = Assinatura.objects.exclude(status=Assinatura.CANCELADA).filter(academia__ativo=True)
+    assinaturas = Assinatura.objects.exclude(status=Assinatura.CANCELADA).exclude(
+        gateway=Assinatura.CICLO,  # o Ciclo emite e avisa por webhook
+    ).filter(academia__ativo=True)
     for assinatura in assinaturas.select_related("academia"):
         vencimento = vencimento_do_mes(assinatura, hoje.year, hoje.month)
         if vencimento < primeiro_vencimento(assinatura):
@@ -285,6 +287,8 @@ def atualizar_situacao(assinatura, hoje=None):
     tolerância, a assinatura é suspensa; sem fatura fora da tolerância, a
     suspensa por atraso volta a ativa. Só grava o que mudou. Devolve a
     assinatura atualizada."""
+    if assinatura.gateway == Assinatura.CICLO:
+        return assinatura  # situação vem do Ciclo; sem suspensão automática aqui
     hoje = hoje or timezone.localdate()
     em_aberto = assinatura.faturas.filter(
         status__in=FaturaAssinatura.EM_ABERTO, tipo=FaturaAssinatura.MENSALIDADE,
@@ -322,7 +326,7 @@ def avisar_faturas_atrasadas(hoje=None):
     hoje = hoje or timezone.localdate()
     atrasadas = FaturaAssinatura.objects.filter(
         status__in=FaturaAssinatura.EM_ABERTO, vencimento__lt=hoje,
-    ).select_related("assinatura__academia")
+    ).exclude(assinatura__gateway=Assinatura.CICLO).select_related("assinatura__academia")
     for fatura in atrasadas:
         academia = fatura.assinatura.academia
         _alertar(
