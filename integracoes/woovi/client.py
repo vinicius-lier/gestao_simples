@@ -385,6 +385,13 @@ class WooviClient:
     def obter_conta(self, account_id):
         return self._objeto(self._request("GET", f"/api/v1/account/{_caminho(account_id)}"), "account")
 
+    def listar_webhooks(self, url):
+        resposta = self._request("GET", "/api/v1/webhook", params={"url": url})
+        hooks = resposta.get("webhooks") if isinstance(resposta, dict) else None
+        if not isinstance(hooks, list):
+            raise WooviInvalidResponseError("Não foi possível verificar a conexão de notificações.")
+        return hooks
+
     def configurar_webhook(self, url, nome):
         existentes = self._request("GET", "/api/v1/webhook", params={"url": url})
         hooks = existentes.get("webhooks") if isinstance(existentes, dict) else None

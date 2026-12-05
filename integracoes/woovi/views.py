@@ -57,8 +57,8 @@ def webhook(request, conta_id=None):
                 or cobranca.conta_recebimento_id != conta.pk
                 or cobranca.modelo_recebimento != ContaRecebimento.CONTA_PROPRIA):
             return JsonResponse({"detail": "origem incompatível"}, status=400)
-    elif cobranca is not None and cobranca.modelo_recebimento == ContaRecebimento.CONTA_PROPRIA:
-        return JsonResponse({"detail": "use o webhook da conta"}, status=400)
+    # Sem conta na URL, a cobrança da conta própria também é aceita: a origem
+    # é confirmada abaixo com a credencial da própria conta da cobrança.
 
     fatura = None
     if conta is None and resumo["event"] == "OPENPIX:CHARGE_COMPLETED" and correlation_id.startswith("assinatura-"):
