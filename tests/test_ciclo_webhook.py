@@ -91,7 +91,34 @@ class WebhookCicloTests(TestCase):
         self.assertEqual((resposta["Content-Type"], resposta.content), ("image/png", PNG))
         self.assertIn("attachment", resposta["Content-Disposition"])
 
+    def test_aviso_com_o_maior_comprovante_do_ciclo_cabe_no_limite_do_django(self):
+        import base64
+        imagem = PNG + b"x" * (1536 * 1024 - len(PNG))  # teto do lado do Ciclo
+        resposta = self.enviar(fatura(status="PAID", pago_em="2026-11-09T10:00:00-03:00",
+                                      comprovante_png=base64.b64encode(imagem).decode()))
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(len(bytes(FaturaAssinatura.objects.get().comprovante)), len(imagem))
+
     def test_conteudo_que_nao_e_png_e_ignorado(self):
         import base64
         self.enviar(fatura(status="PAID", comprovante_png=base64.b64encode(b"<html>").decode()))
         self.assertIsNone(FaturaAssinatura.objects.get().comprovante)
+
+
+class LimitesDoComprovanteTests(TestCase):
+    """O comprovante só é aceito se for PNG pelo conteúdo e tiver até 2 MB."""
+
+    def test_aceita_png_ate_2_mb_e_recusa_acima(self):
+        import base64
+        from integracoes.ciclo.views import COMPROVANTE_MAXIMO, _comprovante
+        no_limite = PNG + b"x" * (COMPROVANTE_MAXIMO - len(PNG))
+        self.assertEqual(_comprovante(base64.b64encode(no_limite).decode()), no_limite)
+        self.assertIsNone(_comprovante(base64.b64encode(no_limite + b"x").decode()))
+
+    def test_so_png_pelo_conteudo(self):
+        import base64
+        from integracoes.ciclo.views import _comprovante
+        for conteudo in (b"\xff\xd8\xff\xe0JFIF", b"GIF89a", b"%PDF-1.4", b"<svg></svg>", b"PNG sem assinatura"):
+            self.assertIsNone(_comprovante(base64.b64encode(conteudo).decode()))
+        self.assertIsNone(_comprovante("isto não é base64!"))
+        self.assertIsNone(_comprovante({"png": "x"}))
