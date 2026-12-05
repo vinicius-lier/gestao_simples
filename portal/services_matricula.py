@@ -187,7 +187,7 @@ def ativar_matricula(matricula, *, dia_vencimento=None, primeiro_vencimento=None
 
 @transaction.atomic
 def ativar_convite(convite, *, dia_vencimento=None, primeiro_vencimento=None):
-    convite = ConviteMatricula.objects.select_for_update().select_related('matricula').get(pk=convite.pk)
+    convite = ConviteMatricula.objects.select_for_update(of=('self',)).select_related('matricula').get(pk=convite.pk)
     if convite.status != ConviteMatricula.PREENCHIDO or convite.matricula_id is None:
         raise ValidationError('Só é possível ativar um convite já preenchido pela família.')
 

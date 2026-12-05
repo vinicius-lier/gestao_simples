@@ -302,7 +302,7 @@ def responder_pedido(pedido, dados, *, foto=None, documentos=()):
     ``documentos`` é uma lista de (tipo, arquivo enviado)."""
     from .services_matricula import _achar_ou_criar_responsavel, criar_ficha
 
-    pedido = PedidoRecadastramento.objects.select_for_update().select_related(
+    pedido = PedidoRecadastramento.objects.select_for_update(of=('self',)).select_related(
         'campanha', 'academia', 'atleta', 'atleta__responsavel_financeiro',
     ).get(pk=pedido.pk)
     if not pedido.aberto_para_resposta:
