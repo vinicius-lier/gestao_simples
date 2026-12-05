@@ -4,6 +4,8 @@ da fatura no Ciclo (idempotente).
 
 Assinatura: ``X-Ciclo-Signature: sha256=<hex>`` = HMAC-SHA256 com
 ``CICLO_KEIKO_WEBHOOK_SECRET`` sobre ``"<X-Ciclo-Timestamp>." + corpo``."""
+import base64
+import binascii
 import hashlib
 import hmac
 import json
@@ -26,6 +28,8 @@ from assinaturas.models import Assinatura, FaturaAssinatura
 logger = logging.getLogger(__name__)
 
 TOLERANCIA_SEGUNDOS = 300
+COMPROVANTE_MAXIMO = 2 * 1024 * 1024
+_PNG = b"\x89PNG\r\n\x1a\n"
 STATUS = {
     "PENDING": FaturaAssinatura.PENDENTE,
     "OVERDUE": FaturaAssinatura.ATRASADA,
@@ -61,7 +65,7 @@ def _dados(payload):
         raise ValueError("payload incompleto")
     if link and not link.startswith("https://"):
         link = ""
-    return {
+    dados = {
         "ciclo_id": ciclo_id[:64],
         "competencia": date(competencia.year, competencia.month, 1),
         "vencimento": vencimento,
@@ -71,6 +75,21 @@ def _dados(payload):
         "link_pagamento": link[:500],
         "br_code": payload.get("pix_copia_e_cola") or "",
     }
+    comprovante = _comprovante(payload.get("comprovante_png"))
+    if comprovante:  # aviso sem comprovante não apaga o que já veio
+        dados["comprovante"] = comprovante
+    return dados
+
+
+def _comprovante(conteudo):
+    """PNG em base64; qualquer outra coisa é ignorada."""
+    if not conteudo or not isinstance(conteudo, str):
+        return None
+    try:
+        imagem = base64.b64decode(conteudo, validate=True)
+    except (binascii.Error, ValueError):
+        return None
+    return imagem if imagem.startswith(_PNG) and len(imagem) <= COMPROVANTE_MAXIMO else None
 
 
 def _assinatura(dados):

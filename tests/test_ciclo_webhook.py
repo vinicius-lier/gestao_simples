@@ -12,6 +12,7 @@ from portal.models import AcessoAcademia
 
 SEGREDO = "segredo-de-teste"
 URL = "/integracoes/ciclo/webhook/"
+PNG = b"\x89PNG\r\n\x1a\n" + b"conteudo-da-imagem"
 
 
 def fatura(**extra):
@@ -72,3 +73,25 @@ class WebhookCicloTests(TestCase):
         self.assertContains(resposta, 'href="https://ciclo.ia.br/pagar/124"')
         self.assertContains(resposta, "10/02/2099")
         self.assertContains(resposta, "00020101pix")
+
+
+    def test_comprovante_e_guardado_e_baixado_pela_tela(self):
+        import base64
+        self.enviar(fatura(status="PAID", pago_em="2026-11-09T10:00:00-03:00",
+                           comprovante_png=base64.b64encode(PNG).decode()))
+        self.enviar(fatura(status="PAID", pago_em="2026-11-09T10:00:00-03:00"))  # aviso sem imagem não apaga
+        f = FaturaAssinatura.objects.get()
+        self.assertEqual(bytes(f.comprovante), PNG)
+        dona = get_user_model().objects.create_user("dona", password="x")
+        AcessoAcademia.objects.create(usuario=dona, academia=self.academia, administrador=True)
+        self.client.force_login(dona)
+        url = f"/configuracoes/assinatura/faturas/{f.pk}/comprovante/"
+        self.assertContains(self.client.get("/configuracoes/assinatura/"), url)
+        resposta = self.client.get(url)
+        self.assertEqual((resposta["Content-Type"], resposta.content), ("image/png", PNG))
+        self.assertIn("attachment", resposta["Content-Disposition"])
+
+    def test_conteudo_que_nao_e_png_e_ignorado(self):
+        import base64
+        self.enviar(fatura(status="PAID", comprovante_png=base64.b64encode(b"<html>").decode()))
+        self.assertIsNone(FaturaAssinatura.objects.get().comprovante)

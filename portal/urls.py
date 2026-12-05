@@ -63,6 +63,7 @@ urlpatterns = [
     path('configuracoes/assinatura/', views_assinatura.minha_assinatura, name='minha_assinatura'),
     path('configuracoes/assinatura/pagar/', views_assinatura.assinatura_pagar, name='assinatura_pagar'),
     path('configuracoes/assinatura/faturas/<int:pk>/status/', views_assinatura.assinatura_status, name='assinatura_status'),
+    path('configuracoes/assinatura/faturas/<int:pk>/comprovante/', views_assinatura.assinatura_comprovante, name='assinatura_comprovante'),
     # Configurações → WhatsApp (Evolution API). Tenant = request.academia.
     path('configuracoes/whatsapp/', views_whatsapp.whatsapp_config, name='whatsapp_config'),
     path('configuracoes/whatsapp/qrcode/', views_whatsapp.whatsapp_qrcode, name='whatsapp_qrcode'),
