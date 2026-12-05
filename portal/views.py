@@ -408,10 +408,18 @@ def financeiro_dashboard(request):
     from financeiro.services import resumo_financeiro
     hoje = timezone.localdate()
     competencia = date(hoje.year, hoje.month, 1)
+    try:  # ?mes=AAAA-MM: meses passados e futuros
+        ano_sel, mes_sel = (int(parte) for parte in request.GET.get('mes', '').split('-', 1))
+        competencia = date(ano_sel, mes_sel, 1)
+    except ValueError:
+        pass
+    anterior = (competencia - timedelta(days=1)).replace(day=1)
+    proximo = (competencia + timedelta(days=32)).replace(day=1)
     Mensalidade.objects.filter(academia=request.academia).marcar_vencidas()
     base = Mensalidade.objects.filter(academia=request.academia).select_related('matricula__atleta')
     return render(request, 'portal/financeiro_dashboard.html', {
-        'competencia': competencia,
+        'competencia': competencia, 'mes_anterior': anterior, 'mes_proximo': proximo,
+        'mes_atual': competencia == date(hoje.year, hoje.month, 1),
         'resumo': resumo_financeiro(request.academia, competencia),
         'proximos_vencimentos': base.filter(status='pendente', vencimento__range=(hoje, hoje + timedelta(days=7))).order_by('vencimento')[:8],
         'atrasadas': base.filter(status='vencida').order_by('vencimento')[:8],
