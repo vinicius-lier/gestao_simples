@@ -1,200 +1,195 @@
 {% load static %}<!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Escola de Judô Keiko Fukuda</title><meta name="description" content="Conheça a Escola de Judô Keiko Fukuda: nossa história, equipe, turmas e horários por unidade. Fale com a escola ou faça sua matrícula.">
-<link rel="icon" href="{% static 'portal/institucional/logotipo-circular-escola-de-judo-keiko-fukuda.webp' %}"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'portal/institucional.css' %}?v=3"><script defer src="{% static 'portal/institucional.js' %}?v=1"></script>
-</head><body><a class="institucional-pular" href="#topo">Pular para conteúdo</a>
-<div style="background:#FAF9F7;color:#212124;font-family:'Source Sans 3',sans-serif;font-size:18px;line-height:1.55">
+<link rel="icon" href="{% static 'portal/institucional/logotipo-circular-escola-de-judo-keiko-fukuda.webp' %}">
 
-<div id="prog" style="position:fixed;top:0;left:0;height:3px;width:0;background:#B5242C;z-index:30"></div>
-<header id="hdr" style="transition:box-shadow .3s;position:sticky;top:0;z-index:20;background:#FAF9F7;border-bottom:1px solid #e6e3df">
-  <div style="max-width:1200px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-    <a href="#topo" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:#212124;margin-right:auto">
-      <img src="{% static 'portal/institucional/logotipo-circular-escola-de-judo-keiko-fukuda.webp' %}" alt="Emblema da Escola de Judô Keiko Fukuda" style="width:52px;height:52px;object-fit:contain" width="1000" height="1000">
-      <span style="font:700 20px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.03em">Keiko Fukuda<br><span style="font-weight:600;font-size:13px;color:#727277">Escola de Judô</span></span>
+
+<link rel="stylesheet" href="{% static 'portal/landing/landing.css' %}?v=1"><link rel="stylesheet" href="{% static 'portal/landing/horarios.css' %}?v=1">
+<script defer src="{% static 'portal/landing/landing.js' %}?v=1"></script>
+</head><body class="landing-proposal"><a class="institucional-pular" href="#topo">Pular para conteúdo</a>
+<div>
+
+<div id="prog"></div>
+<header id="hdr">
+  <div>
+    <a href="#topo">
+      <img src="{% static 'portal/institucional/logotipo-circular-escola-de-judo-keiko-fukuda.webp' %}" alt="Emblema da Escola de Judô Keiko Fukuda" width="1000" height="1000">
+      <span>Keiko Fukuda<br><span>Escola de Judô</span></span>
     </a>
-    <a href="https://judokeikofukuda.com.br/responsavel/entrar/" style="font-weight:700;text-decoration:none;color:#212124;padding:12px 8px">Portal da família</a>
-    <a href="{% url 'portal:login' %}" style="border:2px solid #212124;color:#212124;font-weight:700;text-decoration:none;padding:10px 16px;border-radius:999px">Área administrativa</a>
-    <a href="https://judokeikofukuda.com.br/matricula/" style="background:#B5242C;color:#fff;font-weight:700;text-decoration:none;padding:12px 20px;border-radius:999px">Matrícula</a>
-    <button data-menu-toggle aria-expanded="false" aria-controls="menu" style="min-height:44px;padding:0 18px;border:2px solid #212124;background:transparent;border-radius:999px;font:700 16px 'Source Sans 3',sans-serif;cursor:pointer;color:#212124">Menu</button>
+    <a href="https://judokeikofukuda.com.br/responsavel/entrar/">Portal da família</a>
+    <a href="{% url 'portal:login' %}">Área administrativa</a>
+    <a href="https://judokeikofukuda.com.br/matricula/">Matrícula</a>
+    <button data-menu-toggle aria-expanded="false" aria-controls="menu">Menu</button>
   </div>
-  <nav id="menu" hidden style="background:#FAF9F7;max-width:1200px;margin:0 auto" aria-label="Principal">
+  <nav id="menu" hidden aria-label="Principal">
 
-      <a href="#escola" data-menu-link style="display:block;padding:14px 20px;font:700 24px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.03em;color:#212124;text-decoration:none;border-top:1px solid #e6e3df">A escola</a>
+      <a href="#escola" data-menu-link>A escola</a>
 
-      <a href="#equipe" data-menu-link style="display:block;padding:14px 20px;font:700 24px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.03em;color:#212124;text-decoration:none;border-top:1px solid #e6e3df">Equipe</a>
+      <a href="#equipe" data-menu-link>Equipe</a>
 
-      <a href="#turmas" data-menu-link style="display:block;padding:14px 20px;font:700 24px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.03em;color:#212124;text-decoration:none;border-top:1px solid #e6e3df">Turmas e horários</a>
+      <a href="#turmas" data-menu-link>Turmas e horários</a>
 
 
-      <a href="#momentos" data-menu-link style="display:block;padding:14px 20px;font:700 24px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.03em;color:#212124;text-decoration:none;border-top:1px solid #e6e3df">Momentos</a>
+      <a href="#momentos" data-menu-link>Momentos</a>
 
-      <a href="#contato" data-menu-link style="display:block;padding:14px 20px;font:700 24px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.03em;color:#212124;text-decoration:none;border-top:1px solid #e6e3df">Contato</a>
+      <a href="#contato" data-menu-link>Contato</a>
 
-    <a href="{% url 'portal:experimentais_publico' %}" data-menu-link style="display:block;padding:14px 20px;font:700 24px 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#212124;text-decoration:none;border-top:1px solid #e6e3df">Aula experimental</a>
+    <a href="{% url 'portal:experimentais_publico' %}" data-menu-link>Aula experimental</a>
   </nav>
 </header>
 
 <main>
-<section id="topo" tabindex="-1" style="max-width:1200px;margin:0 auto;padding:48px 20px 32px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:32px;align-items:center">
+<section id="topo" tabindex="-1"><div class="cinema-stage">
   <div>
-    <p data-reveal="1" style="margin:0 0 12px;font-weight:700;color:#B5242C;text-transform:uppercase;letter-spacing:.12em;font-size:15px">Escola de Judô Keiko Fukuda</p>
-    <h1 data-reveal="2" style="margin:0;font:800 clamp(52px,8vw,96px)/.95 'Barlow Condensed',sans-serif;text-transform:uppercase">O caminho começa no tatame.</h1>
-    <p style="margin:20px 0 0;font-size:21px;color:#212124;max-width:34em">Mais do que aprender uma técnica. Um convite para cultivar respeito, disciplina e evolução a cada treino.</p>
-    <p style="margin:12px 0 0;font-weight:700;color:#727277">Judô para levar para a vida.</p>
-    <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:28px">
-      <a href="#turmas" style="background:#B5242C;color:#fff;font-weight:700;text-decoration:none;padding:15px 26px;border-radius:999px">Conhecer turmas e horários</a>
-      <a href="https://wa.me/5521997616485?text=Ol%C3%A1!%20Gostaria%20de%20conhecer%20as%20turmas%20da%20Escola%20de%20Jud%C3%B4%20Keiko%20Fukuda." style="border:2px solid #212124;color:#212124;font-weight:700;text-decoration:none;padding:13px 24px;border-radius:999px">Conversar com a escola</a>
+    <p>Escola de Judô Keiko Fukuda</p>
+    <h1>O caminho começa no tatame.</h1>
+    <p>Mais do que aprender uma técnica. Um convite para cultivar respeito, disciplina e evolução a cada treino.</p>
+    <p>Judô para levar para a vida.</p>
+    <div>
+      <a href="#turmas">Conhecer turmas e horários</a>
+      <a href="https://wa.me/5521997616485?text=Ol%C3%A1!%20Gostaria%20de%20conhecer%20as%20turmas%20da%20Escola%20de%20Jud%C3%B4%20Keiko%20Fukuda.">Conversar com a escola</a>
     </div>
   </div>
-  <figure data-reveal="3" style="margin:0;overflow:hidden;border-radius:6px">
-    <img id="heroImg" fetchpriority="high" src="{% static 'portal/institucional/ejkfarq2-03-10-2026-1294.webp' %}" alt="Alunos e professores da escola reunidos na arquibancada, com o painel dos 10 anos ao fundo" style="width:100%;height:auto;transform:scale(1.08);will-change:transform" width="1800" height="709">
+  <figure>
+    <img id="heroImg" fetchpriority="high" src="{% static 'portal/institucional/ejkfarq2-03-10-2026-1294.webp' %}" alt="Alunos e professores da escola reunidos na arquibancada, com o painel dos 10 anos ao fundo" width="1800" height="709">
   </figure>
-</section>
+</div></section>
 
-<section id="escola" style="background:#fff;border-top:1px solid #e6e3df;border-bottom:1px solid #e6e3df">
-  <div style="max-width:1200px;margin:0 auto;padding:72px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:40px;align-items:center">
-    <img src="{% static 'portal/institucional/ejkfarq2-03-10-2026-1300.webp' %}" loading="lazy" alt="Crianças e professores com os braços para o alto, celebrando os 10 anos da escola" style="width:100%;height:auto;border-radius:6px" width="1800" height="1281">
+<section id="escola">
+  <div>
+    <img src="{% static 'portal/institucional/ejkfarq2-03-10-2026-1300.webp' %}" loading="lazy" alt="Crianças e professores com os braços para o alto, celebrando os 10 anos da escola" width="1800" height="1281">
     <div>
-      <h2 data-reveal="1" style="margin:0 0 16px;font:800 clamp(38px,5vw,60px)/1 'Barlow Condensed',sans-serif;text-transform:uppercase">Uma prática.<br>Muitos aprendizados.</h2>
-      <p style="margin:0 0 14px">No judô, cada encontro é uma oportunidade de aprender. Com o próprio corpo, com o parceiro de treino e com o desafio de tentar mais uma vez.</p>
-      <p style="margin:0 0 24px">Na Escola de Judô Keiko Fukuda, respeito, disciplina e convivência fazem parte do caminho. Cada treino é uma oportunidade de aprender com os colegas, desenvolver novas habilidades e construir a própria trajetória no judô.</p>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px">
+      <h2>Uma prática.<br>Muitos aprendizados.</h2>
+      <p>No judô, cada encontro é uma oportunidade de aprender. Com o próprio corpo, com o parceiro de treino e com o desafio de tentar mais uma vez.</p>
+      <p>Na Escola de Judô Keiko Fukuda, respeito, disciplina e convivência fazem parte do caminho. Cada treino é uma oportunidade de aprender com os colegas, desenvolver novas habilidades e construir a própria trajetória no judô.</p>
+      <div>
 
-          <div style="border-top:3px solid #B5242C;padding-top:10px">
-            <div style="font:800 28px 'Barlow Condensed',sans-serif;text-transform:uppercase">Respeitar</div>
-            <div style="color:#727277;font-size:16px;line-height:1.4">Reconhecer o valor de quem treina ao nosso lado.</div>
+          <div>
+            <div>Respeitar</div>
+            <div>Reconhecer o valor de quem treina ao nosso lado.</div>
           </div>
 
-          <div style="border-top:3px solid #B5242C;padding-top:10px">
-            <div style="font:800 28px 'Barlow Condensed',sans-serif;text-transform:uppercase">Aprender</div>
-            <div style="color:#727277;font-size:16px;line-height:1.4">Construir o próximo passo com atenção e constância.</div>
+          <div>
+            <div>Aprender</div>
+            <div>Construir o próximo passo com atenção e constância.</div>
           </div>
 
-          <div style="border-top:3px solid #B5242C;padding-top:10px">
-            <div style="font:800 28px 'Barlow Condensed',sans-serif;text-transform:uppercase">Evoluir</div>
-            <div style="color:#727277;font-size:16px;line-height:1.4">Encontrar no treino um caminho de desenvolvimento.</div>
+          <div>
+            <div>Evoluir</div>
+            <div>Encontrar no treino um caminho de desenvolvimento.</div>
           </div>
 
       </div>
-      <p style="margin:24px 0 0;color:#727277;font-size:15px">Respeito · Disciplina · Superação · Comunidade</p>
+      <p>Respeito · Disciplina · Superação · Comunidade</p>
     </div>
   </div>
 </section>
 
-<section id="historia" style="max-width:1200px;margin:0 auto;padding:72px 20px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px 48px">
-  <h2 data-reveal="1" style="margin:0;font:800 clamp(38px,5vw,60px)/1 'Barlow Condensed',sans-serif;text-transform:uppercase">Nossa história</h2>
-  <div style="display:grid;gap:16px;max-width:40em">
-{% if pagina.historia %}{{ pagina.historia|linebreaks }}{% else %}    <p style="margin:0">Com sede em Seropédica, no Rio de Janeiro, a Escola de Judô Keiko Fukuda foi fundada pela sensei Anne Nascimento Campos, professora de Educação Física e faixa-preta 4º dan. A equipe já figurava nos registros da Federação de Judô do Estado do Rio de Janeiro em 2020. O nome da escola homenageia Keiko Fukuda, aluna de Jigoro Kano e uma das pioneiras da difusão do judô feminino no mundo.</p>
-    <p style="margin:0">Em outubro de 2025, a escola apoiou a realização da 1ª Copa Solidária Jito-Kyoei de Judô, na Universidade Federal Rural do Rio de Janeiro. O encontro reuniu cerca de 80 judocas, entre alunos da escola e participantes de projetos sociais da região, e arrecadou alimentos. A sensei Anne conduziu a abertura ao lado de Thiago Rosa, diretor do Departamento de Esporte e Lazer da UFRRJ.</p>
-    <p style="margin:0">O estudo do kata, que reúne sequências formais para praticar os fundamentos do judô, também faz parte dessa trajetória. Em 2026, Anne Campos, Íris Liers e Esther Almeida representaram o Rio de Janeiro no quadro de arbitragem do Campeonato Brasileiro de Kata, em Vila Velha (ES). Naquele ano, Anne também atuava como coordenadora de Kata da Federação estadual.</p>{% endif %}
+<section id="historia">
+  <h2>Nossa história</h2>
+  <div>
+{% if pagina.historia %}{{ pagina.historia|linebreaks }}{% else %}    <p>Com sede em Seropédica, no Rio de Janeiro, a Escola de Judô Keiko Fukuda foi fundada pela sensei Anne Nascimento Campos, professora de Educação Física e faixa-preta 4º dan. A equipe já figurava nos registros da Federação de Judô do Estado do Rio de Janeiro em 2020. O nome da escola homenageia Keiko Fukuda, aluna de Jigoro Kano e uma das pioneiras da difusão do judô feminino no mundo.</p>
+    <p>Em outubro de 2025, a escola apoiou a realização da 1ª Copa Solidária Jito-Kyoei de Judô, na Universidade Federal Rural do Rio de Janeiro. O encontro reuniu cerca de 80 judocas, entre alunos da escola e participantes de projetos sociais da região, e arrecadou alimentos. A sensei Anne conduziu a abertura ao lado de Thiago Rosa, diretor do Departamento de Esporte e Lazer da UFRRJ.</p>
+    <p>O estudo do kata, que reúne sequências formais para praticar os fundamentos do judô, também faz parte dessa trajetória. Em 2026, Anne Campos, Íris Liers e Esther Almeida representaram o Rio de Janeiro no quadro de arbitragem do Campeonato Brasileiro de Kata, em Vila Velha (ES). Naquele ano, Anne também atuava como coordenadora de Kata da Federação estadual.</p>{% endif %}
   </div>
 </section>
 
-<section id="equipe" style="max-width:1200px;margin:0 auto;padding:72px 20px">
-  <h2 data-reveal="1" style="margin:0 0 12px;font:800 clamp(38px,5vw,60px)/1 'Barlow Condensed',sans-serif;text-transform:uppercase">Quem faz parte dessa história.</h2>
-  <p style="margin:0 0 28px;max-width:40em">Conheça as pessoas que compartilham conhecimento, acompanham os treinos e ajudam a construir o dia a dia da escola.</p>
-  <img src="{% static 'portal/institucional/ejkfa-dv-03-10-2026-1408.webp' %}" loading="lazy" alt="Equipe de professores da escola posando de judogi, de pé e ajoelhados" style="width:100%;height:auto;border-radius:6px;margin-bottom:24px" width="1800" height="1217">
-  <div style="position:relative" data-carrossel tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Equipe de professores">
-    <div style="overflow:hidden;border-radius:10px;background:#fff;border:1px solid #e6e3df" data-carrossel-janela>
-      <div data-carrossel-trilho style="display:flex;transition:transform .6s cubic-bezier(.2,.7,.2,1)">
+<section id="equipe">
+  <h2>Quem faz parte dessa história.</h2>
+  <p>Conheça as pessoas que compartilham conhecimento, acompanham os treinos e ajudam a construir o dia a dia da escola.</p>
+  <img src="{% static 'portal/institucional/ejkfa-dv-03-10-2026-1408.webp' %}" loading="lazy" alt="Equipe de professores da escola posando de judogi, de pé e ajoelhados" width="1800" height="1217">
+  <div data-carrossel tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Equipe de professores">
+    <div data-carrossel-janela>
+      <div data-carrossel-trilho>
         {% for p in equipe_institucional %}
-          <article data-slide style="min-width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:stretch">
-            {% if p.src %}<img src="{% static p.src %}" alt="{{ p.alt }}" loading="lazy" draggable="false" style="width:100%;height:100%;min-height:360px;max-height:600px;aspect-ratio:4/5;object-fit:cover;object-position:{{ p.pos }};background:#e6e3df">{% else %}<div class="equipe-sem-foto"><span aria-hidden="true">{{ p.iniciais }}</span><p>Foto em breve</p></div>{% endif %}
-            <div style="padding:32px;display:flex;flex-direction:column;justify-content:center;gap:12px">
-              <div style="font:700 15px 'Source Sans 3',sans-serif;color:#B5242C;letter-spacing:.12em;text-transform:uppercase">{{ forloop.counter|stringformat:"02d" }} / {{ equipe_institucional|length }}</div>
-              <h3 style="margin:0;font:800 clamp(40px,5vw,64px)/1 'Barlow Condensed',sans-serif;text-transform:uppercase">{{ p.name }}</h3>
-              {% if p.graduacao %}<p style="margin:0;font-weight:700;color:#B5242C">{{ p.graduacao }}</p>{% endif %}
-              {% if p.story %}<p style="margin:0;max-width:32em">{{ p.story }}</p>{% endif %}
+          <article data-slide>
+            {% if p.src %}<img src="{% static p.src %}" alt="{{ p.alt }}" loading="lazy" draggable="false">{% else %}<div class="equipe-sem-foto"><span aria-hidden="true">{{ p.iniciais }}</span><p>Foto em breve</p></div>{% endif %}
+            <div>
+              <div>{{ forloop.counter|stringformat:"02d" }} / {{ equipe_institucional|length }}</div>
+              <h3>{{ p.name }}</h3>
+              {% if p.graduacao %}<p>{{ p.graduacao }}</p>{% endif %}
+              {% if p.story %}<p>{{ p.story }}</p>{% endif %}
             </div>
           </article>
         {% endfor %}
       </div>
     </div>
-    <div style="display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap">
-      <button data-carrossel-anterior aria-label="Professor anterior" style="width:48px;height:48px;border-radius:50%;border:2px solid #212124;background:transparent;font-size:22px;cursor:pointer;color:#212124">←</button>
-      <button data-carrossel-proximo aria-label="Próximo professor" style="width:48px;height:48px;border-radius:50%;border:0;background:#B5242C;color:#fff;font-size:22px;cursor:pointer">→</button>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-left:auto">
+    <div>
+      <button data-carrossel-anterior aria-label="Professor anterior"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+      <button data-carrossel-proximo aria-label="Próximo professor"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+      <div>
         {% for t in equipe_institucional %}
-          <button data-carrossel-ir="{{ forloop.counter0 }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}" aria-label="{{ t.name }}" style="width:48px;height:48px;border-radius:50%;padding:0;overflow:hidden;cursor:pointer;background:#e6e3df;border:3px solid transparent">{% if t.src %}<img src="{% static t.src %}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:{{ t.pos }}">{% else %}<span aria-hidden="true">{{ t.iniciais }}</span>{% endif %}</button>
+          <button data-carrossel-ir="{{ forloop.counter0 }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}" aria-label="{{ t.name }}">{% if t.src %}<img src="{% static t.src %}" alt="">{% else %}<span aria-hidden="true">{{ t.iniciais }}</span>{% endif %}</button>
         {% endfor %}
       </div>
     </div>
   </div>
-  <p style="margin:24px 0 0"><a href="#turmas" style="font-weight:700">Ver horários →</a></p>
+  <p><a href="#turmas">Ver horários</a></p>
 </section>
 
-<section id="turmas" style="background:#212124;color:#FAF9F7">
-  <div style="max-width:1200px;margin:0 auto;padding:72px 20px">
-    <h2 data-reveal="1" style="margin:0 0 12px;font:800 clamp(38px,5vw,60px)/1 'Barlow Condensed',sans-serif;text-transform:uppercase">Encontre seu horário no tatame.</h2>
-    <p style="margin:0 0 28px;max-width:40em;color:#e6e3df">Não sabe qual turma escolher? Fale com a escola para receber orientação sobre o horário mais adequado.</p>
+<section id="turmas"><details class="horarios-discretos"><summary><h2>Encontre seu horário no tatame.</h2><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></summary>
+    <p>Não sabe qual turma escolher? Fale com a escola para receber orientação sobre o horário mais adequado.</p>
     <form method="get" action="#turmas" class="filtro-unidades">
       {% if unidade_anterior %}<a href="?unidade_turmas={{ unidade_anterior }}#turmas" aria-label="Unidade anterior" class="troca-unidade">←</a>{% endif %}
       <label for="filtro-unidade">Unidade</label>
-      <select id="filtro-unidade" name="unidade_turmas" onchange="this.form.requestSubmit()">
+      <select id="filtro-unidade" name="unidade_turmas">
         <option value="">Todas as unidades</option>
         {% for unidade in unidades_turmas %}<option value="{{ unidade.pk }}"{% if unidade_selecionada == unidade.pk|stringformat:'s' %} selected{% endif %}>{{ unidade.nome }}</option>{% endfor %}
       </select>
       <button type="submit">Ver horários</button>
       {% if unidade_proxima %}<a href="?unidade_turmas={{ unidade_proxima }}#turmas" aria-label="Próxima unidade" class="troca-unidade">→</a>{% endif %}
     </form>
-    <div data-stagger="1" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px">
+    <div data-stagger="1">
       {% for c in turmas_institucionais %}
-        <div style="background:#2d2d31;border-radius:8px;padding:18px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;justify-content:space-between">
+        <div>
           <div>
-            <div style="font:800 28px/1 'Barlow Condensed',sans-serif;text-transform:uppercase">{{ c.nome }}</div>
-            <div style="color:#d6d3d0;font-size:16px;margin-top:4px">{{ c.dias_semana }}{% if c.unidade %} · {{ c.unidade.nome }}{% endif %}</div>
+            <div>{{ c.nome }}</div>
+            <div>{{ c.dias_semana }}{% if c.unidade %} · {{ c.unidade.nome }}{% endif %}</div>
           </div>
-          <div style="font:800 34px/1 'Barlow Condensed',sans-serif;color:#fff;background:#B5242C;padding:8px 14px;border-radius:6px">{{ c.horario|time:'H\hi' }}</div>
-          <a href="https://wa.me/5521997616485?text=Ol%C3%A1%21%20Gostaria%20de%20saber%20sobre%20a%20turma%20{{ c.nome|urlencode }}%20da%20Escola%20de%20Jud%C3%B4%20Keiko%20Fukuda." style="flex-basis:100%;color:#fff;font-weight:700;font-size:16px">Quero saber sobre esta turma →</a>
+          <div>{{ c.horario|time:'H\hi' }}</div>
+          <a href="https://wa.me/5521997616485?text=Ol%C3%A1%21%20Gostaria%20de%20saber%20sobre%20a%20turma%20{{ c.nome|urlencode }}%20da%20Escola%20de%20Jud%C3%B4%20Keiko%20Fukuda.">Quero saber sobre esta turma</a>
         </div>
       {% empty %}
         <p>Nenhum horário cadastrado nesta unidade. Fale com a escola para saber mais.</p>
       {% endfor %}
     </div>
-  </div>
-</section>
+  </details></section>
 
 
 
-<section id="momentos" style="background:#fff;border-top:1px solid #e6e3df">
-  <div style="max-width:1200px;margin:0 auto;padding:72px 20px">
-    <h2 data-reveal="1" style="margin:0 0 12px;font:800 clamp(38px,5vw,60px)/1 'Barlow Condensed',sans-serif;text-transform:uppercase">Momentos que contam nossa história.</h2>
-    <p style="margin:0 0 28px;max-width:40em">Cada encontro no tatame faz parte de uma história construída em conjunto. Conheça alguns registros da nossa escola e acompanhe as novidades no Instagram.</p>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px">
-{% if fotos %}{% for foto in fotos %}<figure style="margin:0"><img src="{{ foto.url }}" alt="{{ foto.titulo }}" loading="lazy" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px"><figcaption>{{ foto.titulo }}{% if foto.legenda %} — {{ foto.legenda }}{% endif %}</figcaption></figure>{% endfor %}{% else %}      <img src="{% static 'portal/institucional/ejkfa-dv-03-10-2026-1412.webp' %}" loading="lazy" alt="Equipe de professores com a camiseta comemorativa dos 10 anos" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px" width="1800" height="1300">
-      <img src="{% static 'portal/institucional/ejkfarq2-03-10-2026-1300.webp' %}" loading="lazy" alt="Alunos e professores comemorando com os braços para o alto" style="width:100%;aspect-ratio:4/3;object-fit:cover;object-position:50% 40%;border-radius:6px" width="1800" height="1281">{% endif %}
-    </div>
-    <p style="margin:20px 0 0"><a href="https://www.instagram.com/escoladejudokeikofukuda/" style="font-weight:700">Acompanhar no Instagram →</a></p>
-  </div>
-</section>
-
-<section id="contato" style="background:#B5242C;color:#fff">
-  <div style="max-width:1200px;margin:0 auto;padding:72px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:32px;align-items:center">
+<section id="momentos">
+    <h2>Momentos que contam nossa história.</h2>
+    <p>Cada encontro no tatame faz parte de uma história construída em conjunto. Conheça alguns registros da nossa escola e acompanhe as novidades no Instagram.</p>
     <div>
-      <h2 data-reveal="1" style="margin:0 0 14px;font:800 clamp(38px,5vw,60px)/1 'Barlow Condensed',sans-serif;text-transform:uppercase">Seu próximo passo pode começar aqui.</h2>
-      <p style="margin:0 0 24px">Conheça os horários, converse com a escola e receba orientação para começar. Se você já escolheu sua turma, acesse a ficha de matrícula.</p>
-      <div style="display:flex;flex-wrap:wrap;gap:12px">
-        <a href="https://judokeikofukuda.com.br/matricula/" style="background:#fff;color:#8f1b22;font-weight:700;text-decoration:none;padding:15px 26px;border-radius:999px">Fazer matrícula</a>
-        <a href="https://wa.me/5521997616485?text=Ol%C3%A1!%20Gostaria%20de%20conhecer%20as%20turmas%20da%20Escola%20de%20Jud%C3%B4%20Keiko%20Fukuda." style="border:2px solid #fff;color:#fff;font-weight:700;text-decoration:none;padding:13px 24px;border-radius:999px">Conversar pelo WhatsApp</a>
+{% if fotos %}{% for foto in fotos %}<figure><img src="{{ foto.url }}" alt="{{ foto.titulo }}" loading="lazy"><figcaption>{{ foto.titulo }}{% if foto.legenda %} — {{ foto.legenda }}{% endif %}</figcaption></figure>{% endfor %}{% else %}      <img src="{% static 'portal/institucional/ejkfa-dv-03-10-2026-1412.webp' %}" loading="lazy" alt="Equipe de professores com a camiseta comemorativa dos 10 anos" width="1800" height="1300">
+      <img src="{% static 'portal/institucional/ejkfarq2-03-10-2026-1300.webp' %}" loading="lazy" alt="Alunos e professores comemorando com os braços para o alto" width="1800" height="1281">{% endif %}
+    </div>
+    <p><a href="https://www.instagram.com/escoladejudokeikofukuda/">Acompanhar no Instagram</a></p>
+  </section>
+
+<section id="contato">
+    <div>
+      <h2>Seu próximo passo pode começar aqui.</h2>
+      <p>Conheça os horários, converse com a escola e receba orientação para começar. Se você já escolheu sua turma, acesse a ficha de matrícula.</p>
+      <div>
+        <a href="https://judokeikofukuda.com.br/matricula/">Fazer matrícula</a>
+        <a href="https://wa.me/5521997616485?text=Ol%C3%A1!%20Gostaria%20de%20conhecer%20as%20turmas%20da%20Escola%20de%20Jud%C3%B4%20Keiko%20Fukuda.">Conversar pelo WhatsApp</a>
       </div>
     </div>
-    <div style="display:grid;gap:10px;font-size:20px">
-      <div><strong>WhatsApp</strong><br><a href="https://wa.me/5521997616485" style="color:#fff">(21) 99761-6485</a></div>
-      <div><strong>Instagram</strong><br><a href="https://www.instagram.com/escoladejudokeikofukuda/" style="color:#fff">@escoladejudokeikofukuda</a></div>
+    <div>
+      <div><strong>WhatsApp</strong><br><a href="https://wa.me/5521997616485">(21) 99761-6485</a></div>
+      <div><strong>Instagram</strong><br><a href="https://www.instagram.com/escoladejudokeikofukuda/">@escoladejudokeikofukuda</a></div>
     </div>
-  </div>
-</section>
+  </section>
 
 </main>
-<footer style="background:#212124;color:#d6d3d0;font-size:16px">
-  <div style="max-width:1200px;margin:0 auto;padding:32px 20px;display:flex;flex-wrap:wrap;gap:16px 32px;justify-content:space-between;align-items:center">
-    <div style="display:flex;align-items:center;gap:14px"><img src="{% static 'portal/institucional/logotipo-circular-escola-de-judo-keiko-fukuda.webp' %}" alt="" style="width:56px;height:56px;object-fit:contain;background:#fff;border-radius:50%;padding:3px" width="1000" height="1000"><div><strong style="color:#fff">Escola de Judô Keiko Fukuda</strong><br>&copy; {% now "Y" %}</div></div>
-    <div style="display:flex;flex-wrap:wrap;gap:8px 20px">
-      <a href="https://www.instagram.com/escoladejudokeikofukuda/" style="color:#fff">Instagram</a>
-      <a href="https://judokeikofukuda.com.br/responsavel/entrar/" style="color:#fff">Portal da família</a>
-      <a href="https://judokeikofukuda.com.br/login/" style="color:#fff">Área da academia</a>
+<footer>
+  <div>
+    <div><img src="{% static 'portal/institucional/logotipo-circular-escola-de-judo-keiko-fukuda.webp' %}" alt="" width="1000" height="1000"><div><strong>Escola de Judô Keiko Fukuda</strong><br>&copy; {% now "Y" %}</div></div>
+    <div>
+      <a href="https://www.instagram.com/escoladejudokeikofukuda/">Instagram</a>
+      <a href="https://judokeikofukuda.com.br/responsavel/entrar/">Portal da família</a>
+      <a href="https://judokeikofukuda.com.br/login/">Área da academia</a>
     </div>
     <div>Desenvolvido por <a href="https://viniciusoliveira-six.vercel.app/" target="_blank" rel="noopener noreferrer">Vinicius Oliveira</a> · Shiai Sistema</div>
   </div>
