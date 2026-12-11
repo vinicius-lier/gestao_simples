@@ -67,7 +67,8 @@ class BaseRecadastramento(TestCase):
 
     def campanha(self, **kw):
         base = dict(titulo='Recadastramento 2027', prazo=timezone.localdate() + timedelta(days=30),
-                    alunos=alunos_do_publico(self.a), documentos=[DocumentoAtleta.ATESTADO])
+                    alunos=alunos_do_publico(self.a), documentos=[DocumentoAtleta.ATESTADO],
+                    envio_agendado_para=timezone.localdate())
         base.update(kw)
         return abrir_campanha(self.a, **base)
 
@@ -91,7 +92,8 @@ class AberturaNoPainel(BaseRecadastramento):
         with patch(ENVIO) as envio:
             resp = self.client.post('/alunos/recadastramento/', {
                 'titulo': 'Recadastramento 2027', 'prazo': (timezone.localdate() + timedelta(days=20)).isoformat(),
-                'pedir_foto': 'on', 'documentos': ['atestado', 'identidade'], 'enviar_agora': 'on',
+                'pedir_foto': 'on', 'documentos': ['atestado', 'identidade'],
+                'envio_agendado_para': timezone.localdate().isoformat(),
             })
         campanha = CampanhaRecadastramento.objects.get()
         self.assertRedirects(resp, f'/alunos/recadastramento/{campanha.pk}/')
@@ -100,7 +102,10 @@ class AberturaNoPainel(BaseRecadastramento):
             ['Ana Souza', 'Beto Souza', 'Caio Sem Fone'],
         )
         self.assertEqual(campanha.documentos_pedidos, 'laudo')
-        # Irmãos no mesmo WhatsApp: uma mensagem só, com os dois links.
+        envio.assert_not_called()
+        # Só a rotina da data agendada libera a mensagem para os irmãos.
+        with patch(ENVIO) as envio:
+            rotina_diaria()
         envio.assert_called_once()
         _academia, telefone, texto = envio.call_args.args
         self.assertEqual(telefone, '21999990000')
@@ -173,7 +178,11 @@ class Envio(BaseRecadastramento):
             enviar_pendentes(campanha)
         self.client.force_login(self.dona)
         with patch(ENVIO) as envio:
-            self.client.post(f'/alunos/recadastramento/{campanha.pk}/acao/', {'acao': 'lembrar'})
+            self.client.post(f'/alunos/recadastramento/{campanha.pk}/acao/', {
+                'acao': 'lembrar', 'envio_agendado_para': timezone.localdate().isoformat(),
+            })
+            envio.assert_not_called()
+            rotina_diaria()
         envio.assert_called_once()
         self.assertIn('Lembrete', envio.call_args.args[2])
 
@@ -301,7 +310,8 @@ class RotinaAnual(BaseRecadastramento):
         campanha = CampanhaRecadastramento.objects.get()
         self.assertTrue(campanha.automatica)
         self.assertEqual(campanha.titulo, 'Recadastramento 2027')
-        self.assertTrue(envio.called)
+        envio.assert_not_called()
+        self.assertIsNone(campanha.envio_agendado_para)
 
     def test_nao_abre_se_a_professora_abriu_ha_pouco(self):
         self.campanha()
@@ -387,3 +397,91 @@ class VolumeDosArquivos(TestCase):
         from atletas.checks import volume_dos_arquivos
 
         self.assertEqual(volume_dos_arquivos(None), [])
+
+
+class AgendamentoExplicito(BaseRecadastramento):
+    def test_campanha_aberta_sem_agendamento_nunca_dispara(self):
+        campanha = self.campanha(envio_agendado_para=None)
+        with patch(ENVIO) as envio:
+            rotina_diaria()
+            enviar_pendentes(campanha)
+        envio.assert_not_called()
+        self.assertEqual(campanha.pedidos.filter(status='pendente').count(), 2)
+
+    def test_data_futura_nao_dispara_nem_por_chamada_direta(self):
+        campanha = self.campanha(envio_agendado_para=timezone.localdate() + timedelta(days=1))
+        with patch(ENVIO) as envio:
+            rotina_diaria()
+            enviar_pendentes(campanha)
+        envio.assert_not_called()
+
+    def test_botao_antigo_sem_data_nao_agenda_nem_envia(self):
+        campanha = self.campanha(envio_agendado_para=None)
+        self.client.force_login(self.dona)
+        with patch(ENVIO) as envio:
+            for acao in ('enviar', 'lembrar', 'reenviar'):
+                self.client.post(f'/alunos/recadastramento/{campanha.pk}/acao/', {'acao': acao})
+            rotina_diaria()
+        envio.assert_not_called()
+        campanha.refresh_from_db()
+        self.assertIsNone(campanha.envio_agendado_para)
+
+    def test_cancelar_mantem_links_e_bloqueia_envios(self):
+        campanha = self.campanha()
+        pedido = campanha.pedidos.get(atleta=self.ana)
+        self.client.force_login(self.dona)
+        self.client.post(f'/alunos/recadastramento/{campanha.pk}/acao/', {'acao': 'cancelar_envio'})
+        with patch(ENVIO) as envio:
+            rotina_diaria()
+        envio.assert_not_called()
+        campanha.refresh_from_db()
+        self.assertTrue(campanha.aberta)
+        self.assertTrue(pedido.aberto_para_resposta)
+        self.assertIsNone(campanha.envio_agendado_para)
+
+    def test_formulario_novo_sem_data_nao_libera_envio(self):
+        self.client.force_login(self.dona)
+        with patch(ENVIO) as envio:
+            self.client.post('/alunos/recadastramento/', {
+                'titulo': 'Sem envio', 'prazo': (timezone.localdate() + timedelta(days=5)).isoformat(),
+                'enviar_agora': 'on',
+            })
+            rotina_diaria()
+        envio.assert_not_called()
+        self.assertIsNone(CampanhaRecadastramento.objects.get().envio_agendado_para)
+
+    def test_datas_invalidas_nao_agendam(self):
+        campanha = self.campanha(envio_agendado_para=None)
+        self.client.force_login(self.dona)
+        for data in (timezone.localdate() - timedelta(days=1), campanha.prazo + timedelta(days=1)):
+            self.client.post(f'/alunos/recadastramento/{campanha.pk}/acao/', {
+                'acao': 'enviar', 'envio_agendado_para': data.isoformat(),
+            })
+            campanha.refresh_from_db()
+            self.assertIsNone(campanha.envio_agendado_para)
+
+    def test_agendar_um_aluno_nao_libera_outros_pendentes(self):
+        campanha = self.campanha(envio_agendado_para=None)
+        pedido = campanha.pedidos.get(atleta=self.ana)
+        self.client.force_login(self.dona)
+        with patch(ENVIO) as envio:
+            self.client.post(f'/alunos/recadastramento/{campanha.pk}/acao/', {
+                'acao': 'reenviar', 'pedido': pedido.pk,
+                'envio_agendado_para': timezone.localdate().isoformat(),
+            })
+            envio.assert_not_called()
+            rotina_diaria()
+        envio.assert_called_once()
+        self.assertIn('Ana Souza', envio.call_args.args[2])
+        self.assertNotIn('Beto Souza', envio.call_args.args[2])
+        self.assertEqual(campanha.pedidos.get(atleta=self.beto).status, 'pendente')
+
+    def test_cancelamento_durante_pausa_impede_proxima_mensagem(self):
+        from integracoes.whatsapp.ritmo import Ritmo
+        campanha = self.campanha()
+        class RitmoComCancelamento(Ritmo):
+            def antes_de_enviar(self):
+                campanha.pedidos.update(envio_agendado_para=None)
+        with patch(ENVIO) as envio:
+            enviar_pendentes(campanha, ritmo=RitmoComCancelamento())
+        envio.assert_not_called()

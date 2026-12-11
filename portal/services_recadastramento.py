@@ -50,16 +50,17 @@ def alunos_do_publico(academia, turma=None):
 
 @transaction.atomic
 def abrir_campanha(academia, *, titulo, prazo, alunos, pedir_foto=True, documentos=(),
-                   mensagem='', criada_por=None, automatica=False):
+                   mensagem='', criada_por=None, automatica=False, envio_agendado_para=None):
     campanha = CampanhaRecadastramento.objects.create(
         academia=academia, titulo=titulo.strip(), prazo=prazo, mensagem=(mensagem or '').strip(),
         pedir_foto=pedir_foto, documentos_pedidos=','.join(documentos),
-        criada_por=criada_por, automatica=automatica,
+        criada_por=criada_por, automatica=automatica, envio_agendado_para=envio_agendado_para,
     )
     for atleta in alunos:
         telefone = telefone_do_aluno(atleta)
         PedidoRecadastramento.objects.create(
             campanha=campanha, academia=academia, atleta=atleta, telefone=telefone,
+            envio_agendado_para=envio_agendado_para,
             status=PedidoRecadastramento.PENDENTE if telefone else PedidoRecadastramento.SEM_CONTATO,
         )
     return campanha
@@ -175,7 +176,9 @@ def _enviar_pendentes(campanha, ritmo, respeitar_tentativas):
     if not campanha.aberta:
         return resultado
     _liberar_travados(campanha)
-    fila = campanha.pedidos.filter(status=PedidoRecadastramento.PENDENTE).select_related(
+    fila = campanha.pedidos.filter(
+        status=PedidoRecadastramento.PENDENTE, envio_agendado_para__lte=timezone.localdate(),
+    ).select_related(
         'atleta', 'atleta__responsavel_financeiro', 'campanha__academia',
     )
     if respeitar_tentativas:
@@ -185,12 +188,16 @@ def _enviar_pendentes(campanha, ritmo, respeitar_tentativas):
         grupos.setdefault(pedido.telefone, []).append(pedido)
 
     for telefone, pedidos in grupos.items():
+        campanha.refresh_from_db(fields=['encerrada_em'])
+        if not campanha.aberta:
+            break
         if ritmo.esgotado:
             logger.info('Recadastramento %s: teto de mensagens desta execução; o resto sai depois.', campanha.pk)
             break
         ids = [p.pk for p in pedidos]
         reservados = PedidoRecadastramento.objects.filter(
             pk__in=ids, status=PedidoRecadastramento.PENDENTE,
+            envio_agendado_para__lte=timezone.localdate(),
         ).update(status=PedidoRecadastramento.ENVIANDO, envio_iniciado_em=timezone.now())
         if not reservados:
             continue
@@ -200,6 +207,13 @@ def _enviar_pendentes(campanha, ritmo, respeitar_tentativas):
         if not pedidos:
             continue
         ritmo.antes_de_enviar()
+        # Reconfere após a pausa: um cancelamento não pode liberar o grupo reservado.
+        pedidos = list(PedidoRecadastramento.objects.filter(
+            pk__in=[p.pk for p in pedidos], status=PedidoRecadastramento.ENVIANDO,
+            envio_agendado_para__lte=timezone.localdate(), campanha__encerrada_em__isnull=True,
+        ).select_related('atleta', 'atleta__responsavel_financeiro', 'campanha__academia'))
+        if not pedidos:
+            continue
         try:
             enviar_recadastramento(campanha.academia, telefone, montar_mensagem(campanha, pedidos))
         except (ValueError, WhatsAppProviderError) as erro:
@@ -253,7 +267,7 @@ def _enviar_em_segundo_plano(campanha_pk):
 
 def rotina_diaria(hoje=None, ritmo=None):
     """Abre o recadastramento anual no mês escolhido pela academia e
-    retoma a fila das campanhas abertas (o que falhou ou ficou para trás).
+    processa somente campanhas abertas com data de envio explicitamente agendada.
     Devolve {'abertas': n, 'enviados': n}."""
     from academias.models import Academia
 
@@ -263,7 +277,9 @@ def rotina_diaria(hoje=None, ritmo=None):
         if _abrir_anual(academia, hoje):
             abertas += 1
     enviados = 0
-    for campanha in CampanhaRecadastramento.objects.filter(encerrada_em__isnull=True).select_related('academia'):
+    for campanha in CampanhaRecadastramento.objects.filter(
+        encerrada_em__isnull=True, pedidos__envio_agendado_para__lte=hoje,
+    ).select_related('academia').distinct():
         enviados += enviar_pendentes(campanha, ritmo=ritmo, respeitar_tentativas=True)['enviados']
     return {'abertas': abertas, 'enviados': enviados}
 

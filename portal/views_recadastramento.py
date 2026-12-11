@@ -4,6 +4,7 @@ import os
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import content_disposition_header
@@ -16,7 +17,7 @@ from .forms_recadastramento import (
 )
 from .models import CampanhaRecadastramento, PedidoRecadastramento
 from .services_recadastramento import (
-    abrir_campanha, alunos_do_publico, dados_iniciais, disparar_envio, encerrar_campanha,
+    abrir_campanha, alunos_do_publico, dados_iniciais, encerrar_campanha,
     lembrar_quem_nao_respondeu, reenviar_pedido, responder_pedido,
 )
 from .views import academia_required
@@ -67,11 +68,11 @@ def recadastramentos(request):
                     campanha = abrir_campanha(
                         request.academia, titulo=d['titulo'], prazo=d['prazo'], alunos=alunos,
                         pedir_foto=d['pedir_foto'], documentos=d['documentos'], mensagem=d['mensagem'],
-                        criada_por=request.user,
+                        criada_por=request.user, envio_agendado_para=d['envio_agendado_para'],
                     )
                     messages.success(request, f'Recadastramento aberto para {campanha.pedidos.count()} aluno(s).')
-                    if d['enviar_agora']:
-                        _avisar_envio(request, disparar_envio(campanha))
+                    if campanha.envio_agendado_para:
+                        messages.success(request, 'Envio agendado para a rotina diária na data escolhida.')
                     return redirect('portal:recadastramento_detalhe', pk=campanha.pk)
     campanhas = list(CampanhaRecadastramento.objects.filter(academia=request.academia))
     for campanha in campanhas:
@@ -100,6 +101,7 @@ def recadastramento_detalhe(request, pk):
 
 @academia_required
 @require_POST
+@transaction.atomic
 def recadastramento_acao(request, pk):
     _so_administrador(request)
     campanha = get_object_or_404(CampanhaRecadastramento, pk=pk, academia=request.academia)
@@ -110,23 +112,37 @@ def recadastramento_acao(request, pk):
             messages.success(request, 'Recadastramento encerrado. Os links não aceitam mais respostas.')
         elif acao == 'reabrir':
             campanha.encerrada_em = None
-            campanha.save(update_fields=['encerrada_em'])
+            campanha.envio_agendado_para = None
+            campanha.save(update_fields=['encerrada_em', 'envio_agendado_para'])
+            campanha.pedidos.update(envio_agendado_para=None)
             messages.success(request, 'Recadastramento reaberto: os links voltam a aceitar respostas.')
         elif not campanha.aberta:
             raise ValidationError('Este recadastramento já foi encerrado.')
-        elif acao == 'enviar':
-            _avisar_envio(request, disparar_envio(campanha))
-        elif acao == 'lembrar':
-            n = lembrar_quem_nao_respondeu(campanha)
-            if n:
-                messages.info(request, f'Lembrete para {n} aluno(s) que ainda não responderam.')
-                _avisar_envio(request, disparar_envio(campanha))
-            else:
-                messages.info(request, 'Ninguém aguardando resposta para lembrar.')
-        elif acao == 'reenviar':
-            pedido = get_object_or_404(campanha.pedidos, pk=request.POST.get('pedido'))
-            reenviar_pedido(pedido)
-            _avisar_envio(request, disparar_envio(campanha))
+        elif acao == 'cancelar_envio':
+            campanha.envio_agendado_para = None
+            campanha.save(update_fields=['envio_agendado_para'])
+            campanha.pedidos.update(envio_agendado_para=None)
+            campanha.pedidos.filter(status=PedidoRecadastramento.ENVIANDO).update(status=PedidoRecadastramento.PENDENTE)
+            messages.success(request, 'Agendamento cancelado. Nenhum novo envio será iniciado.')
+        elif acao in ('enviar', 'lembrar', 'reenviar'):
+            from django import forms
+            from django.utils import timezone
+            campo = forms.DateField()
+            data = campo.clean(request.POST.get('envio_agendado_para'))
+            if data < timezone.localdate() or data > campanha.prazo:
+                raise ValidationError('Escolha uma data entre hoje e o prazo de resposta.')
+            if acao == 'lembrar':
+                lembrar_quem_nao_respondeu(campanha)
+            elif acao == 'reenviar':
+                pedido = get_object_or_404(campanha.pedidos, pk=request.POST.get('pedido'))
+                reenviar_pedido(pedido)
+                pedido.envio_agendado_para = data
+                pedido.save(update_fields=['envio_agendado_para'])
+            if acao != 'reenviar':
+                campanha.pedidos.filter(status=PedidoRecadastramento.PENDENTE).update(envio_agendado_para=data)
+            campanha.envio_agendado_para = data
+            campanha.save(update_fields=['envio_agendado_para'])
+            messages.success(request, 'Envio agendado para a rotina diária na data escolhida.')
         else:
             raise ValidationError('Ação inválida.')
     except ValidationError as erro:
