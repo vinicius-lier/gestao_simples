@@ -11,7 +11,7 @@ from functools import wraps
 from urllib.parse import urlencode
 
 from django.contrib import messages
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -226,8 +226,13 @@ def responsavel_pagar(request, pk):
     from integracoes.woovi.exceptions import WooviError
     from integracoes.woovi.services import garantir_cobranca_pix
 
+    from .pix_detalhes import contexto_detalhes
+
     mensalidade = get_object_or_404(
-        Mensalidade.objects.select_related('matricula__atleta', 'matricula__modalidade', 'matricula__unidade'),
+        Mensalidade.objects.select_related(
+            'academia', 'matricula__atleta__responsavel_financeiro', 'matricula__modalidade',
+            'matricula__turma', 'matricula__unidade',
+        ),
         pk=pk,
         academia_id=request.responsavel.academia_id,
         matricula__atleta__responsavel_financeiro=request.responsavel,
@@ -247,7 +252,19 @@ def responsavel_pagar(request, pk):
 
     return render(request, 'portal/responsavel_pagar.html', {
         'mensalidade': mensalidade, 'cobranca': cobranca, 'erro': erro,
+        'status_url': reverse('portal:responsavel_pagar_status', args=[mensalidade.pk]),
+        **contexto_detalhes(mensalidade, cobranca),
     })
+
+
+@responsavel_required
+def responsavel_pagar_status(request, pk):
+    """Situação da cobrança para a tela do Pix se atualizar sozinha."""
+    status = get_object_or_404(
+        Mensalidade.objects.only('status'), pk=pk, academia_id=request.responsavel.academia_id,
+        matricula__atleta__responsavel_financeiro=request.responsavel,
+    ).status
+    return JsonResponse({'status': status, 'paga': status == 'paga'})
 
 
 @responsavel_required

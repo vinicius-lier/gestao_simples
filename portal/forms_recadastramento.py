@@ -34,10 +34,24 @@ class CampanhaForm(forms.Form):
         widget=forms.Textarea(attrs={'rows': 3}),
         help_text='Aparece no início da página do recadastramento.',
     )
-    enviar_agora = forms.BooleanField(
-        label='Enviar o link pelo WhatsApp agora', required=False, initial=True,
-        help_text='Uma mensagem por família, com uma pausa entre elas. Desmarcado: você envia depois.',
+    envio_agendado_para = forms.DateField(
+        label='Data de envio pelo WhatsApp', required=False,
+        widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+        help_text='Sem data, nenhuma mensagem é enviada. Com data, a rotina diária envia a partir do dia escolhido.',
     )
+
+    def clean_envio_agendado_para(self):
+        data = self.cleaned_data['envio_agendado_para']
+        if data and data < timezone.localdate():
+            raise ValidationError('A data de envio não pode ser anterior a hoje.')
+        return data
+
+    def clean(self):
+        dados = super().clean()
+        data, prazo = dados.get('envio_agendado_para'), dados.get('prazo')
+        if data and prazo and data > prazo:
+            self.add_error('envio_agendado_para', 'O envio deve ocorrer até o prazo de resposta.')
+        return dados
 
     def __init__(self, *args, academia, **kwargs):
         super().__init__(*args, **kwargs)
@@ -69,8 +83,8 @@ class RecadastramentoAnualForm(forms.ModelForm):
             c for c in self.fields['recadastramento_mes'].choices if c[0] != ''
         ]
         self.fields['recadastramento_mes'].help_text = (
-            'No dia 1º do mês, o recadastramento do ano é aberto para todos os alunos ativos e o link vai '
-            'pelo WhatsApp. A família informa os números de RG e CPF, endereço e saúde. Laudos médicos são opcionais; a foto segue a configuração da escola. '
+            'No mês escolhido, o recadastramento do ano é aberto para todos os alunos ativos, sem enviar mensagens. '
+            'Agende o envio na campanha para liberar o WhatsApp. A família informa os números de RG e CPF, endereço e saúde. Laudos médicos são opcionais; a foto segue a configuração da escola. '
             'Não abre se já houver um nos últimos 90 dias.'
         )
         _estilo_painel(self)

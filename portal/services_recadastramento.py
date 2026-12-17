@@ -10,7 +10,6 @@ histórico ("Recadastramento").
 """
 import logging
 import threading
-import time
 from collections import OrderedDict
 from datetime import timedelta
 
@@ -51,16 +50,17 @@ def alunos_do_publico(academia, turma=None):
 
 @transaction.atomic
 def abrir_campanha(academia, *, titulo, prazo, alunos, pedir_foto=True, documentos=(),
-                   mensagem='', criada_por=None, automatica=False):
+                   mensagem='', criada_por=None, automatica=False, envio_agendado_para=None):
     campanha = CampanhaRecadastramento.objects.create(
         academia=academia, titulo=titulo.strip(), prazo=prazo, mensagem=(mensagem or '').strip(),
         pedir_foto=pedir_foto, documentos_pedidos=','.join(documentos),
-        criada_por=criada_por, automatica=automatica,
+        criada_por=criada_por, automatica=automatica, envio_agendado_para=envio_agendado_para,
     )
     for atleta in alunos:
         telefone = telefone_do_aluno(atleta)
         PedidoRecadastramento.objects.create(
             campanha=campanha, academia=academia, atleta=atleta, telefone=telefone,
+            envio_agendado_para=envio_agendado_para,
             status=PedidoRecadastramento.PENDENTE if telefone else PedidoRecadastramento.SEM_CONTATO,
         )
     return campanha
@@ -105,29 +105,46 @@ def _link_absoluto(pedido):
 
 
 def montar_mensagem(campanha, pedidos):
+    """Mesmo sentido, texto diferente a cada família (nunca mensagem em
+    massa idêntica): saudação, abertura, pedido e encerramento sorteados."""
+    from integracoes.whatsapp.ritmo import variar
+
     academia = campanha.academia
     escola = academia.nome_fantasia or academia.nome
     responsavel = pedidos[0].atleta.responsavel_financeiro
     nome = responsavel.nome.split()[0] if responsavel and responsavel.nome.strip() else ''
-    saudacao = f'Olá, {nome}!' if nome else 'Olá!'
+    saudacao = variar(f'Olá, {nome}!', f'Oi, {nome}!', f'Oi, {nome}, tudo bem?', f'Olá, {nome}, tudo bem?') if nome \
+        else variar('Olá!', 'Oi!', 'Oi, tudo bem?')
     um = len(pedidos) == 1
     alvo = pedidos[0].atleta.nome if um else 'dos alunos abaixo'
     if any(p.lembrete for p in pedidos):
-        abertura = f'{saudacao} Lembrete da {escola}: ainda falta atualizar o cadastro {"de " + alvo if um else alvo} ({campanha.titulo}).'
+        abertura = variar(
+            f'{saudacao} Lembrete da {escola}: ainda falta atualizar o cadastro {"de " + alvo if um else alvo} ({campanha.titulo}).',
+            f'{saudacao} Lembrete da {escola}: o cadastro {"de " + alvo if um else alvo} ainda não foi atualizado ({campanha.titulo}).',
+            f'{saudacao} Lembrete: a {escola} ainda aguarda a atualização do cadastro {"de " + alvo if um else alvo} ({campanha.titulo}).',
+        )
     else:
-        abertura = f'{saudacao} A {escola} está atualizando o cadastro dos alunos ({campanha.titulo}).'
+        abertura = variar(
+            f'{saudacao} A {escola} está atualizando o cadastro dos alunos ({campanha.titulo}).',
+            f'{saudacao} Estamos atualizando o cadastro dos alunos da {escola} ({campanha.titulo}).',
+            f'{saudacao} Aqui é da {escola}: chegou a hora de atualizar o cadastro dos alunos ({campanha.titulo}).',
+        )
     extra = ', e envie a foto e os documentos pedidos' if campanha.pedir_foto or campanha.documentos_pedidos else ''
     prazo = f'{campanha.prazo:%d/%m/%Y}'
     if um:
-        return (
-            f'{abertura} Confira os dados de {alvo}, responda o questionário de saúde{extra} '
-            f'até {prazo}, neste link: {_link_absoluto(pedidos[0])}'
+        pedido = variar(
+            f'Confira os dados de {alvo}, responda o questionário de saúde{extra} até {prazo}, neste link:',
+            f'Pedimos que confira os dados de {alvo} e responda o questionário de saúde{extra} até {prazo}. É por aqui:',
+            f'Até {prazo}, confira os dados de {alvo} e responda o questionário de saúde{extra} pelo link:',
         )
+        return f'{abertura} {pedido} {_link_absoluto(pedidos[0])}'
     linhas = '\n'.join(f'• {p.atleta.nome}: {_link_absoluto(p)}' for p in pedidos)
-    return (
-        f'{abertura} Confira os dados, responda o questionário de saúde{extra} até {prazo}. '
-        f'Um link para cada aluno:\n{linhas}'
+    pedido = variar(
+        f'Confira os dados, responda o questionário de saúde{extra} até {prazo}. Um link para cada aluno:',
+        f'Até {prazo}, confira os dados e responda o questionário de saúde{extra}. Cada aluno tem o seu link:',
+        f'Pedimos que confira os dados e responda o questionário de saúde{extra} até {prazo}. Seguem os links:',
     )
+    return f'{abertura} {pedido}\n{linhas}'
 
 
 def _liberar_travados(campanha):
@@ -137,21 +154,31 @@ def _liberar_travados(campanha):
     ).update(status=PedidoRecadastramento.PENDENTE)
 
 
-def enviar_pendentes(campanha, *, pausa=None, respeitar_tentativas=False):
+def enviar_pendentes(campanha, *, ritmo=None, respeitar_tentativas=False):
     """Manda as mensagens que estão na fila desta campanha, uma por número
-    de WhatsApp. Cada grupo é "reservado" (Pendente → Enviando) antes de
-    enviar, então dois envios ao mesmo tempo não duplicam mensagem.
+    de WhatsApp, no ritmo de uma pessoa (``integracoes.whatsapp.ritmo``) e
+    até o teto da execução; o resto fica na fila para a rotina diária.
+    Cada grupo é "reservado" (Pendente → Enviando) antes de enviar, então
+    dois envios ao mesmo tempo não duplicam mensagem.
     Devolve {'enviados': n de mensagens, 'falhas': n}."""
+    from integracoes.whatsapp.ritmo import Ritmo, envio_exclusivo
+
+    with envio_exclusivo():
+        return _enviar_pendentes(campanha, ritmo or Ritmo(), respeitar_tentativas)
+
+
+def _enviar_pendentes(campanha, ritmo, respeitar_tentativas):
     from integracoes.whatsapp import enviar_recadastramento
     from integracoes.whatsapp.base import WhatsAppProviderError
 
-    pausa = settings.RECADASTRAMENTO_PAUSA_ENVIO if pausa is None else pausa
     resultado = {'enviados': 0, 'falhas': 0}
     campanha.refresh_from_db()
     if not campanha.aberta:
         return resultado
     _liberar_travados(campanha)
-    fila = campanha.pedidos.filter(status=PedidoRecadastramento.PENDENTE).select_related(
+    fila = campanha.pedidos.filter(
+        status=PedidoRecadastramento.PENDENTE, envio_agendado_para__lte=timezone.localdate(),
+    ).select_related(
         'atleta', 'atleta__responsavel_financeiro', 'campanha__academia',
     )
     if respeitar_tentativas:
@@ -160,11 +187,17 @@ def enviar_pendentes(campanha, *, pausa=None, respeitar_tentativas=False):
     for pedido in fila:
         grupos.setdefault(pedido.telefone, []).append(pedido)
 
-    primeiro = True
     for telefone, pedidos in grupos.items():
+        campanha.refresh_from_db(fields=['encerrada_em'])
+        if not campanha.aberta:
+            break
+        if ritmo.esgotado:
+            logger.info('Recadastramento %s: teto de mensagens desta execução; o resto sai depois.', campanha.pk)
+            break
         ids = [p.pk for p in pedidos]
         reservados = PedidoRecadastramento.objects.filter(
             pk__in=ids, status=PedidoRecadastramento.PENDENTE,
+            envio_agendado_para__lte=timezone.localdate(),
         ).update(status=PedidoRecadastramento.ENVIANDO, envio_iniciado_em=timezone.now())
         if not reservados:
             continue
@@ -173,9 +206,14 @@ def enviar_pendentes(campanha, *, pausa=None, respeitar_tentativas=False):
         ).select_related('atleta', 'atleta__responsavel_financeiro', 'campanha__academia'))
         if not pedidos:
             continue
-        if not primeiro and pausa:
-            time.sleep(pausa)
-        primeiro = False
+        ritmo.antes_de_enviar()
+        # Reconfere após a pausa: um cancelamento não pode liberar o grupo reservado.
+        pedidos = list(PedidoRecadastramento.objects.filter(
+            pk__in=[p.pk for p in pedidos], status=PedidoRecadastramento.ENVIANDO,
+            envio_agendado_para__lte=timezone.localdate(), campanha__encerrada_em__isnull=True,
+        ).select_related('atleta', 'atleta__responsavel_financeiro', 'campanha__academia'))
+        if not pedidos:
+            continue
         try:
             enviar_recadastramento(campanha.academia, telefone, montar_mensagem(campanha, pedidos))
         except (ValueError, WhatsAppProviderError) as erro:
@@ -208,7 +246,7 @@ def disparar_envio(campanha):
     pausa entre as mensagens); devolve True nesse caso. Sem o segundo
     plano, envia na hora e devolve o resultado."""
     if not getattr(settings, 'RECADASTRAMENTO_EM_SEGUNDO_PLANO', False):
-        return enviar_pendentes(campanha, pausa=0)
+        return enviar_pendentes(campanha)
     threading.Thread(
         target=_enviar_em_segundo_plano, args=(campanha.pk,), name=f'recadastramento-{campanha.pk}', daemon=True,
     ).start()
@@ -227,9 +265,9 @@ def _enviar_em_segundo_plano(campanha_pk):
 
 # ---------------------------------------------------------- rotina diária
 
-def rotina_diaria(hoje=None):
+def rotina_diaria(hoje=None, ritmo=None):
     """Abre o recadastramento anual no mês escolhido pela academia e
-    retoma a fila das campanhas abertas (o que falhou ou ficou para trás).
+    processa somente campanhas abertas com data de envio explicitamente agendada.
     Devolve {'abertas': n, 'enviados': n}."""
     from academias.models import Academia
 
@@ -239,8 +277,10 @@ def rotina_diaria(hoje=None):
         if _abrir_anual(academia, hoje):
             abertas += 1
     enviados = 0
-    for campanha in CampanhaRecadastramento.objects.filter(encerrada_em__isnull=True).select_related('academia'):
-        enviados += enviar_pendentes(campanha, respeitar_tentativas=True)['enviados']
+    for campanha in CampanhaRecadastramento.objects.filter(
+        encerrada_em__isnull=True, pedidos__envio_agendado_para__lte=hoje,
+    ).select_related('academia').distinct():
+        enviados += enviar_pendentes(campanha, ritmo=ritmo, respeitar_tentativas=True)['enviados']
     return {'abertas': abertas, 'enviados': enviados}
 
 
@@ -302,7 +342,7 @@ def responder_pedido(pedido, dados, *, foto=None, documentos=()):
     ``documentos`` é uma lista de (tipo, arquivo enviado)."""
     from .services_matricula import _achar_ou_criar_responsavel, criar_ficha
 
-    pedido = PedidoRecadastramento.objects.select_for_update().select_related(
+    pedido = PedidoRecadastramento.objects.select_for_update(of=('self',)).select_related(
         'campanha', 'academia', 'atleta', 'atleta__responsavel_financeiro',
     ).get(pk=pedido.pk)
     if not pedido.aberto_para_resposta:

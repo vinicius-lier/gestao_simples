@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -188,12 +189,17 @@ def aluno_form(request, pk=None, matricula_pk=None, nova_matricula=False):
     aluno_ativo_antes = aluno.status == 'ativo' if aluno else False
     data = request.POST if request.method == 'POST' else None
     form = AlunoForm(data, instance=aluno, academia=request.academia)
+    from .forms_recadastramento import ACEITA_FOTO, FotoForm
+    foto_form = FotoForm(data, request.FILES) if request.method == 'POST' and request.FILES.get('foto') else None
     incluir_matricula = not pk or matricula_pk is not None or nova_matricula
     matricula_form = MatriculaForm(data, prefix='matricula', instance=matricula, academia=request.academia) if incluir_matricula else None
     if request.method == 'POST':
         valid = form.is_valid()
         if matricula_form is not None:
             valid = matricula_form.is_valid() and valid
+        if foto_form is not None and not foto_form.is_valid():
+            form.add_error(None, ' '.join(e for erros in foto_form.errors.values() for e in erros))
+            valid = False
         if valid:
             from financeiro.services import iniciar_cobranca, primeira_ativacao
             from .services_matricula import cobrar_taxa_se_primeira
@@ -224,9 +230,13 @@ def aluno_form(request, pk=None, matricula_pk=None, nova_matricula=False):
             except ValidationError as error:
                 form.add_error(None, ValidationError(error.messages))
             else:
+                if foto_form is not None:
+                    aluno.trocar_foto(foto_form.cleaned_data['foto'])
                 messages.success(request, 'Cadastro salvo com sucesso.')
                 return redirect('portal:detalhe', pk=aluno.pk)
-    return render(request, 'portal/form.html', {'form': form, 'matricula_form': matricula_form, 'aluno': aluno})
+    return render(request, 'portal/form.html', {
+        'form': form, 'matricula_form': matricula_form, 'aluno': aluno, 'aceita_foto': ACEITA_FOTO,
+    })
 
 
 @academia_required
@@ -499,10 +509,18 @@ def financeiro_dashboard(request):
     from financeiro.services import resumo_financeiro
     hoje = timezone.localdate()
     competencia = date(hoje.year, hoje.month, 1)
+    try:  # ?mes=AAAA-MM: meses passados e futuros
+        ano_sel, mes_sel = (int(parte) for parte in request.GET.get('mes', '').split('-', 1))
+        competencia = date(ano_sel, mes_sel, 1)
+    except ValueError:
+        pass
+    anterior = (competencia - timedelta(days=1)).replace(day=1)
+    proximo = (competencia + timedelta(days=32)).replace(day=1)
     Mensalidade.objects.filter(academia=request.academia).marcar_vencidas()
     base = Mensalidade.objects.filter(academia=request.academia).select_related('matricula__atleta')
     return render(request, 'portal/financeiro_dashboard.html', {
-        'competencia': competencia,
+        'competencia': competencia, 'mes_anterior': anterior, 'mes_proximo': proximo,
+        'mes_atual': competencia == date(hoje.year, hoje.month, 1),
         'resumo': resumo_financeiro(request.academia, competencia),
         'proximos_vencimentos': base.filter(status='pendente', vencimento__range=(hoje, hoje + timedelta(days=7))).order_by('vencimento')[:8],
         'atrasadas': base.filter(status='vencida').order_by('vencimento')[:8],
@@ -671,15 +689,31 @@ def financeiro_pix_qrcode(request, pk):
     detalhe (mesmo mecanismo de [data-detalhe]). Não chama o provedor: os
     dados do Pix ficam gravados na cobrança."""
     from financeiro.models import Mensalidade
+    from .pix_detalhes import contexto_detalhes
     mensalidade = get_object_or_404(
-        Mensalidade.objects.select_related('matricula__atleta', 'matricula__modalidade', 'matricula__unidade'),
+        Mensalidade.objects.select_related(
+            'academia', 'matricula__atleta__responsavel_financeiro', 'matricula__modalidade',
+            'matricula__turma', 'matricula__unidade',
+        ),
         pk=pk, academia=request.academia,
     )
-    cobranca = mensalidade.cobranca_pix_vigente
+    cobranca = mensalidade.cobranca_pix_vigente if mensalidade.status != 'paga' else None
     erro = None
-    if cobranca is None:
+    if cobranca is None and mensalidade.status != 'paga':
         erro = 'Esta mensalidade não tem um Pix vigente. Gere um novo pela lista de cobranças.'
-    return render(request, 'portal/financeiro_pix.html', {'mensalidade': mensalidade, 'cobranca': cobranca, 'erro': erro})
+    return render(request, 'portal/financeiro_pix.html', {
+        'mensalidade': mensalidade, 'cobranca': cobranca, 'erro': erro,
+        'status_url': reverse('portal:financeiro_pix_status', args=[mensalidade.pk]),
+        **contexto_detalhes(mensalidade, cobranca),
+    })
+
+
+@academia_required
+def financeiro_pix_status(request, pk):
+    """Situação da cobrança para a tela do Pix se atualizar sozinha."""
+    from financeiro.models import Mensalidade
+    status = get_object_or_404(Mensalidade.objects.only('status'), pk=pk, academia=request.academia).status
+    return JsonResponse({'status': status, 'paga': status == 'paga'})
 
 
 @academia_required

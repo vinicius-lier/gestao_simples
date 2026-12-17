@@ -20,7 +20,12 @@ class Command(BaseCommand):
         geradas = gerar_mensalidades_do_dia()
         self.stdout.write(f"{geradas['criadas']} mensalidade(s) gerada(s).")
         Mensalidade.objects.marcar_vencidas()
-        enviados = enviar_lembretes()
+        # Um só ritmo/teto para tudo o que sai pelo WhatsApp nesta execução
+        # (cobrança primeiro, depois o recadastramento): nunca em massa.
+        from integracoes.whatsapp.ritmo import Ritmo
+
+        ritmo = Ritmo()
+        enviados = enviar_lembretes(ritmo=ritmo)
         self.stdout.write(self.style.SUCCESS(f"{len(enviados)} lembrete(s) enviado(s)."))
 
         # Assinatura do sistema: fatura do mês (com o Pix), atraso,
@@ -39,7 +44,7 @@ class Command(BaseCommand):
         # retoma a fila de envio (o que falhou ou ficou para trás).
         from portal.services_recadastramento import rotina_diaria as recadastramento
 
-        recad = recadastramento()
+        recad = recadastramento(ritmo=ritmo)
         if recad["abertas"] or recad["enviados"]:
             self.stdout.write(
                 f"Recadastramento: {recad['abertas']} aberto(s), {recad['enviados']} mensagem(ns) enviada(s)."

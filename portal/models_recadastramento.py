@@ -28,6 +28,7 @@ class CampanhaRecadastramento(models.Model):
     )
     automatica = models.BooleanField(default=False, help_text='Aberta pela rotina anual.')
     criada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    envio_agendado_para = models.DateField('data de envio', null=True, blank=True)
     criada_em = models.DateTimeField(auto_now_add=True)
     encerrada_em = models.DateTimeField(null=True, blank=True)
 
@@ -92,6 +93,7 @@ class PedidoRecadastramento(models.Model):
     atleta = models.ForeignKey('atletas.Atleta', on_delete=models.CASCADE, related_name='recadastramentos')
     token = models.CharField(max_length=64, unique=True, editable=False)
     status = models.CharField(max_length=12, choices=STATUS, default=PENDENTE)
+    envio_agendado_para = models.DateField('data de envio', null=True, blank=True)
     telefone = models.CharField('WhatsApp de envio', max_length=20, blank=True)
     lembrete = models.BooleanField(default=False, help_text='O próximo envio é um lembrete.')
     tentativas_envio = models.PositiveSmallIntegerField(default=0)

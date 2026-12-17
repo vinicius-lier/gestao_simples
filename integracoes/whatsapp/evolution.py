@@ -15,6 +15,7 @@ import logging
 from django.conf import settings
 
 from integracoes.whatsapp.base import WhatsAppProvider, WhatsAppProviderError
+from integracoes.whatsapp.ritmo import variar
 
 logger = logging.getLogger(__name__)
 
@@ -33,15 +34,29 @@ def _extrair_message_id(resp):
 
 
 # {cobranca}: "mensalidade de Ana (10/2026)" ou "taxa de matrícula de Ana".
+# Várias redações com o mesmo sentido: cada mensagem sai com uma sorteada,
+# para nunca haver o mesmo texto repetido em sequência.
 _CONTEXTO_ESTAGIO = {
-    "5_dias": "Faltam 5 dias para o vencimento da {cobranca}, "
-              "no valor de R$ {valor}, em {vencimento}.",
-    "1_dia": "A {cobranca}, no valor de R$ {valor}, "
-             "vence amanhã ({vencimento}).",
-    "vencimento": "A {cobranca}, no valor de R$ {valor}, "
-                  "vence hoje ({vencimento}).",
-    "atrasada": "A {cobranca}, no valor de R$ {valor}, "
-                "venceu em {vencimento} e está em aberto.",
+    "5_dias": (
+        "Faltam 5 dias para o vencimento da {cobranca}, no valor de R$ {valor}, em {vencimento}.",
+        "A {cobranca}, de R$ {valor}, vence daqui a 5 dias, em {vencimento}.",
+        "Só lembrando: a {cobranca} (R$ {valor}) vence em {vencimento}, daqui a 5 dias.",
+    ),
+    "1_dia": (
+        "A {cobranca}, no valor de R$ {valor}, vence amanhã ({vencimento}).",
+        "Amanhã ({vencimento}) vence a {cobranca}, de R$ {valor}.",
+        "Lembrete rápido: a {cobranca}, de R$ {valor}, vence amanhã, {vencimento}.",
+    ),
+    "vencimento": (
+        "A {cobranca}, no valor de R$ {valor}, vence hoje ({vencimento}).",
+        "Hoje ({vencimento}) é o dia do vencimento da {cobranca}, de R$ {valor}.",
+        "A {cobranca} (R$ {valor}) vence hoje, {vencimento}.",
+    ),
+    "atrasada": (
+        "A {cobranca}, no valor de R$ {valor}, venceu em {vencimento} e está em aberto.",
+        "Consta em aberto a {cobranca}, de R$ {valor}, que venceu em {vencimento}.",
+        "A {cobranca} (R$ {valor}) venceu em {vencimento} e ainda não identificamos o pagamento.",
+    ),
 }
 
 
@@ -60,9 +75,11 @@ def contexto_cobranca(mensalidade, estagio=None):
         "valor": mensalidade.valor_devido(),
         "vencimento": f"{mensalidade.vencimento:%d/%m/%Y}",
     }
-    molde = _CONTEXTO_ESTAGIO.get(estagio) or (
-        "A {cobranca} está no valor de R$ {valor}, com vencimento em {vencimento}."
+    moldes = _CONTEXTO_ESTAGIO.get(estagio) or (
+        "A {cobranca} está no valor de R$ {valor}, com vencimento em {vencimento}.",
+        "A {cobranca} é de R$ {valor} e vence em {vencimento}.",
     )
+    molde = variar(*moldes)
     texto = molde.format(**campos)
     if mensalidade.muda_apos_vencimento:
         texto += f" Após o vencimento, o valor passa a R$ {mensalidade.valor_apos_vencimento}."
@@ -143,17 +160,26 @@ class EvolutionWhatsAppProvider(WhatsAppProvider):
         aluno = mensalidade.matricula.atleta.nome
         contexto = contexto_cobranca(mensalidade, estagio)
         item = mensalidade.get_tipo_display().lower()
+        saudacao = variar(
+            f"Olá, {responsavel.nome}!", f"Oi, {responsavel.nome}!", f"Olá, {responsavel.nome}, tudo bem?",
+            f"Oi, {responsavel.nome}, tudo bem?",
+        )
+        convite = variar(
+            f"Toque em *Pagar {item}* para pagar por Pix.",
+            f"Para pagar por Pix, é só tocar em *Pagar {item}*.",
+            f"O pagamento é por Pix: toque em *Pagar {item}*.",
+        )
         return self._enviar_com_botao(
             responsavel.whatsapp,
             titulo=f"{item.capitalize()} de {aluno}",
             descricao=(
-                f"Olá, {responsavel.nome}! {contexto}\n\n"
-                f"Toque em *Pagar {item}* para pagar por Pix. "
+                f"{saudacao} {contexto}\n\n"
+                f"{convite} "
                 f"Se o botão não aparecer, use este link: {link}"
             ),
             rotulo=f"Pagar {item}",
             link=link,
-            texto_simples=f"Olá, {responsavel.nome}! {contexto} Pague por aqui: {link}",
+            texto_simples=f"{saudacao} {contexto} Pague por aqui: {link}",
         )
 
     def enviar_acesso(self, responsavel, link):

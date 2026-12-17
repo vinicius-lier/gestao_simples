@@ -7,14 +7,16 @@
       <h1 class="perfil-nome">{{ campanha.titulo }}</h1>
       <p class="perfil-resumo">
         {% if campanha.aberta %}<span class="status-badge status-ativo">Aberto</span>{% else %}<span class="status-badge status-trancado">Encerrado em {{ campanha.encerrada_em|date:'d/m/Y' }}</span>{% endif %}
+        <span>{% if campanha.envio_agendado_para %}Último agendamento: {{ campanha.envio_agendado_para|date:'d/m/Y' }}{% else %}Sem envio agendado{% endif %}</span>
         <span>Responder até {{ campanha.prazo|date:'d/m/Y' }}</span>
         <span>{% if campanha.pedir_foto %}Foto{% else %}Sem foto{% endif %}{% for tipo, rotulo in campanha.tipos_documentos %} · {{ rotulo }}{% endfor %}</span>
       </p>
     </div>
     {% if request.administrador_academia and campanha.aberta %}
     <div class="perfil-acoes">
-      {% if numeros.aguardando_envio %}<form method="post" action="{% url 'portal:recadastramento_acao' campanha.pk %}">{% csrf_token %}<button class="btn btn-primary" name="acao" value="enviar">Enviar para {{ numeros.aguardando_envio }} na fila</button></form>{% endif %}
-      {% if numeros.enviados %}<form method="post" action="{% url 'portal:recadastramento_acao' campanha.pk %}">{% csrf_token %}<button class="btn btn-outline-primary" name="acao" value="lembrar">Lembrar quem não respondeu</button></form>{% endif %}
+      {% if numeros.aguardando_envio %}<form method="post" action="{% url 'portal:recadastramento_acao' campanha.pk %}">{% csrf_token %}<label>Data de envio <input type="date" name="envio_agendado_para" required max="{{ campanha.prazo|date:'Y-m-d' }}"></label><button class="btn btn-primary" name="acao" value="enviar">Agendar para {{ numeros.aguardando_envio }} na fila</button></form>{% endif %}
+      {% if numeros.enviados %}<form method="post" action="{% url 'portal:recadastramento_acao' campanha.pk %}">{% csrf_token %}<label>Data do lembrete <input type="date" name="envio_agendado_para" required max="{{ campanha.prazo|date:'Y-m-d' }}"></label><button class="btn btn-outline-primary" name="acao" value="lembrar">Agendar lembrete para quem não respondeu</button></form>{% endif %}
+      {% if campanha.envio_agendado_para %}<form method="post" action="{% url 'portal:recadastramento_acao' campanha.pk %}">{% csrf_token %}<button class="btn btn-outline-secondary" name="acao" value="cancelar_envio">Cancelar agendamento</button></form>{% endif %}
       <form method="post" action="{% url 'portal:recadastramento_acao' campanha.pk %}">{% csrf_token %}<button class="btn btn-outline-danger" name="acao" value="encerrar">Encerrar</button></form>
     </div>
     {% elif request.administrador_academia %}
@@ -45,12 +47,12 @@
         <span>{% if p.atleta.responsavel_financeiro %}{{ p.atleta.responsavel_financeiro.nome }} · {% endif %}{{ p.telefone|default:'sem WhatsApp' }}</span>
         {% if p.ultimo_erro and p.status == 'pendente' %}<span class="text-danger">Falhou ({{ p.tentativas_envio }}x): {{ p.ultimo_erro }}</span>{% endif %}
       </div>
-      <span class="recad-data">{% if p.respondido_em %}Respondeu em {{ p.respondido_em|date:'d/m H:i' }}{% elif p.enviado_em %}Enviado em {{ p.enviado_em|date:'d/m H:i' }}{% endif %}</span>
+      <span class="recad-data">{% if p.envio_agendado_para and p.status == 'pendente' %}Agendado para {{ p.envio_agendado_para|date:'d/m/Y' }} · {% endif %}{% if p.respondido_em %}Respondeu em {{ p.respondido_em|date:'d/m H:i' }}{% elif p.enviado_em %}Enviado em {{ p.enviado_em|date:'d/m H:i' }}{% endif %}</span>
       <span class="status-badge {% if p.status == 'respondido' %}status-paga{% elif p.status == 'sem_contato' %}status-vencida{% elif p.status == 'enviado' %}status-isenta{% else %}status-pendente{% endif %}">{{ p.get_status_display }}</span>
       <div class="recad-acao">
         {% if p.status != 'respondido' and campanha.aberta %}
         <button type="button" class="btn btn-outline-primary btn-sm" data-copy="{{ p.link }}">Copiar link</button>
-        {% if request.administrador_academia and p.status != 'enviando' %}<form method="post" action="{% url 'portal:recadastramento_acao' campanha.pk %}">{% csrf_token %}<input type="hidden" name="pedido" value="{{ p.pk }}"><button class="btn btn-outline-secondary btn-sm" name="acao" value="reenviar">{% if p.enviado_em %}Reenviar{% else %}Enviar{% endif %}</button></form>{% endif %}
+        {% if request.administrador_academia and p.status != 'enviando' %}<form method="post" action="{% url 'portal:recadastramento_acao' campanha.pk %}">{% csrf_token %}<label>Data de envio <input type="date" name="envio_agendado_para" required max="{{ campanha.prazo|date:'Y-m-d' }}"></label><input type="hidden" name="pedido" value="{{ p.pk }}"><button class="btn btn-outline-secondary btn-sm" name="acao" value="reenviar">{% if p.enviado_em %}Agendar reenvio{% else %}Agendar envio{% endif %}</button></form>{% endif %}
         {% elif p.status == 'respondido' %}
         <a class="btn btn-outline-primary btn-sm" href="{% url 'portal:detalhe' p.atleta.pk %}?aba=ficha">Ver ficha</a>
         {% endif %}

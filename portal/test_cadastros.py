@@ -116,6 +116,37 @@ class NovosCadastrosTests(TestCase):
         self.assertEqual(Responsavel.objects.count(), 1)
         self.assertContains(self.client.get(f'/alunos/{aluno.pk}/editar/'), '24988887777')
 
+    def test_foto_pelo_cadastro_do_aluno(self):
+        import io, shutil, tempfile
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+        media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, media, ignore_errors=True)
+        with self.settings(MEDIA_ROOT=media):
+            self.assertContains(self.client.get('/alunos/novo/'), 'name="foto"')
+            self.assertContains(self.client.get('/alunos/novo/'), 'enctype="multipart/form-data"')
+            buffer = io.BytesIO()
+            Image.new('RGB', (800, 600), (200, 30, 40)).save(buffer, 'PNG')
+            dados = self.payload()
+            dados['foto'] = SimpleUploadedFile('foto.png', buffer.getvalue(), content_type='image/png')
+            self.assertEqual(self.client.post('/alunos/novo/', dados).status_code, 302)
+            aluno = Atleta.objects.get()
+            self.assertTrue(aluno.foto)
+            # Arquivo que não é imagem: o cadastro não é salvo e o erro aparece.
+            editar = {k: v for k, v in self.payload().items() if not k.startswith('matricula-')}
+            editar['nome'] = 'Nome Novo'
+            editar['foto'] = SimpleUploadedFile('foto.png', b'nao e imagem', content_type='image/png')
+            resposta = self.client.post(f'/alunos/{aluno.pk}/editar/', editar)
+            self.assertEqual(resposta.status_code, 200)
+            aluno.refresh_from_db()
+            self.assertNotEqual(aluno.nome, 'Nome Novo')
+            # Editar sem foto mantém a atual.
+            foto = aluno.foto.name
+            editar.pop('foto')
+            self.assertEqual(self.client.post(f'/alunos/{aluno.pk}/editar/', editar).status_code, 302)
+            aluno.refresh_from_db()
+            self.assertEqual(aluno.foto.name, foto)
+
     def test_aluno_novo_nao_sobrescreve_contato_de_responsavel_existente(self):
         r = Responsavel.objects.create(academia=self.a, nome='Aluno adulto', cpf='12345678900', whatsapp='21911112222')
         self.client.post('/alunos/novo/', self.payload())

@@ -1,0 +1,44 @@
+<section class="card p-4 pix-detalhes" aria-labelledby="detalhes-cobranca">
+  <h2 id="detalhes-cobranca" class="perfil-titulo">Detalhes da cobrança</h2>
+  <dl class="perfil-dados">
+    <dt>Recebedor</dt>
+    <dd>{{ academia.nome_fantasia|default:academia.nome }}<br><span class="small text-secondary">CNPJ {{ academia.cnpj }}</span>
+      {% if recebedor_no_banco %}<br><span class="small text-secondary">É esse nome que aparece no seu app do banco.</span>{% endif %}</dd>
+    <dt>Aluno</dt><dd>{{ aluno_nome }}</dd>
+    {% if responsavel_nome %}<dt>Responsável financeiro</dt><dd>{{ responsavel_nome }}</dd>{% endif %}
+    <dt>Cobrança</dt><dd>{{ mensalidade.descricao }}</dd>
+    {% if competencia %}<dt>Competência</dt><dd>{{ competencia|date:'m/Y' }}</dd>{% endif %}
+    <dt>Modalidade / turma</dt><dd>{{ turma }}</dd>
+    {% if polo %}<dt>Polo</dt><dd>{{ polo }}</dd>{% endif %}
+    <dt>Valor até o vencimento</dt><dd>R$ {{ mensalidade.valor }}</dd>
+    <dt>Vencimento</dt><dd>{{ mensalidade.vencimento|date:'d/m/Y' }}</dd>
+    {% if apos_vencimento %}<dt>Após o vencimento</dt><dd>R$ {{ apos_vencimento }} a partir de {{ apos_vencimento_desde|date:'d/m/Y' }}</dd>{% endif %}
+    {% if beneficio %}<dt>Desconto / bolsa</dt><dd>{{ beneficio }}</dd>{% endif %}
+    <dt>Situação</dt>
+    <dd>{% if mensalidade.status == 'paga' %}Paga{% if mensalidade.pago_em %} em {{ mensalidade.pago_em|date:'d/m/Y \à\s H:i' }}{% endif %}{% else %}{{ mensalidade.get_status_display }}{% endif %}</dd>
+    {% if cobranca and mensalidade.status != 'paga' %}<dt>Validade do Pix</dt><dd>Até {{ cobranca.expira_em|date:'d/m/Y H:i' }}</dd>{% endif %}
+    {% if academia.telefone %}<dt>WhatsApp da academia</dt><dd>{{ academia.telefone }}</dd>{% endif %}
+  </dl>
+  {% if cobranca and mensalidade.status != 'paga' %}
+  <h3 class="h6 mt-3">Como pagar</h3>
+  <ol class="small mb-0 ps-3">
+    <li>Abra o app do seu banco e entre em <strong>Pix</strong>.</li>
+    <li>Escolha <strong>ler QR code</strong> ou <strong>Pix copia e cola</strong> e use o código desta página.</li>
+    <li>Confira o recebedor antes de confirmar.</li>
+    <li>Pague. A confirmação aparece aqui sozinha em alguns segundos.</li>
+  </ol>
+  {% endif %}
+</section>
+{% if cobranca and mensalidade.status != 'paga' and status_url %}
+<script>
+  (function () {
+    function conferir() {
+      fetch('{{ status_url }}', { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (dados) { if (dados && dados.paga) { window.location.reload(); } else { setTimeout(conferir, 5000); } })
+        .catch(function () { setTimeout(conferir, 10000); });
+    }
+    setTimeout(conferir, 5000);
+  })();
+</script>
+{% endif %}

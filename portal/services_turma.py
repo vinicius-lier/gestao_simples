@@ -119,7 +119,7 @@ def incluir_alunos(turma, alunos, *, escolhas=None, primeiro_vencimento=None, co
     from .services_matricula import cobrar_taxa_se_primeira
 
     escolhas = escolhas or {}
-    turma = Turma.objects.select_for_update().select_related('academia', 'unidade').get(pk=turma.pk)
+    turma = Turma.objects.select_for_update(of=('self',)).select_related('academia', 'unidade').get(pk=turma.pk)
     if not turma.ativo:
         raise ValidationError('Esta turma está inativa. Ative a turma antes de incluir alunos.')
     academia = turma.academia

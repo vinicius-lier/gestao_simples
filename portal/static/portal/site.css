@@ -216,3 +216,7 @@ img.perfil-avatar{object-fit:cover;background:#f5ebec}
 @media(max-width:767px){.incluir-escolha{margin:0 16px 14px}}
 .incluir-escolha .form-check,.incluir-todos .form-check{display:flex;align-items:flex-start;gap:8px;padding-left:0}
 .incluir-escolha .form-check-input,.incluir-todos .form-check-input{margin:2px 0 0;float:none;flex-shrink:0}
+
+/* Tela do Pix: QR à esquerda, detalhes da cobrança à direita (abaixo no celular). */
+.pix-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+@media (min-width:992px){.pix-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}

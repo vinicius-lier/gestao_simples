@@ -60,11 +60,13 @@ urlpatterns = [
     path('financeiro/cobrancas/<int:pk>/encerrar/', views.financeiro_encerrar_cobranca, name='financeiro_encerrar_cobranca'),
     path('financeiro/cobrancas/<int:pk>/pix/', views.financeiro_gerar_pix, name='financeiro_gerar_pix'),
     path('financeiro/cobrancas/<int:pk>/pix/qrcode/', views.financeiro_pix_qrcode, name='financeiro_pix_qrcode'),
+    path('financeiro/cobrancas/<int:pk>/pix/status/', views.financeiro_pix_status, name='financeiro_pix_status'),
     path('financeiro/cobrancas/<int:pk>/enviar/', views.financeiro_enviar_cobranca, name='financeiro_enviar_cobranca'),
     path('configuracoes/recebimento/', views_recebimento.recebimento, name='recebimento'),
     path('configuracoes/assinatura/', views_assinatura.minha_assinatura, name='minha_assinatura'),
     path('configuracoes/assinatura/pagar/', views_assinatura.assinatura_pagar, name='assinatura_pagar'),
     path('configuracoes/assinatura/faturas/<int:pk>/status/', views_assinatura.assinatura_status, name='assinatura_status'),
+    path('configuracoes/assinatura/faturas/<int:pk>/comprovante/', views_assinatura.assinatura_comprovante, name='assinatura_comprovante'),
     # Configurações → WhatsApp (Evolution API). Tenant = request.academia.
     path('configuracoes/whatsapp/', views_whatsapp.whatsapp_config, name='whatsapp_config'),
     path('configuracoes/whatsapp/qrcode/', views_whatsapp.whatsapp_qrcode, name='whatsapp_qrcode'),
@@ -80,6 +82,7 @@ urlpatterns = [
     path('responsavel/sair/', views_responsavel.responsavel_sair, name='responsavel_sair'),
     path('responsavel/', views_responsavel.responsavel_painel, name='responsavel_painel'),
     path('responsavel/mensalidade/<int:pk>/pagar/', views_responsavel.responsavel_pagar, name='responsavel_pagar'),
+    path('responsavel/mensalidade/<int:pk>/pagar/status/', views_responsavel.responsavel_pagar_status, name='responsavel_pagar_status'),
 ]
 
 for tipo in ('unidades', 'professores', 'turmas', 'modalidades'):
