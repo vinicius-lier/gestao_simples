@@ -220,3 +220,7 @@ img.perfil-avatar{object-fit:cover;background:#f5ebec}
 /* Tela do Pix: QR à esquerda, detalhes da cobrança à direita (abaixo no celular). */
 .pix-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 @media (min-width:992px){.pix-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+
+/* Oculta as barras sem impedir a rolagem do conteudo. */
+html,*{scrollbar-width:none;-ms-overflow-style:none}
+*::-webkit-scrollbar{display:none;width:0;height:0}
