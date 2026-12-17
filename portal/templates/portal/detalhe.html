@@ -86,7 +86,7 @@
         <button class="btn btn-outline-primary btn-sm w-100" type="submit">Gerar acesso ao portal de pagamentos</button>
       </form>
       {% else %}
-      <p class="text-secondary mb-0">Sem responsável vinculado. <a href="{% url 'portal:editar' aluno.pk %}">Vincular</a></p>
+      <p class="text-secondary mb-0">Sem responsável vinculado. <a class="btn btn-outline-primary btn-sm" href="{% url 'portal:editar' aluno.pk %}">Vincular</a></p>
       {% endif %}
     </section>
   </aside>
@@ -117,7 +117,7 @@
           <button class="btn btn-primary btn-sm" type="submit">Conferir e ativar matrícula</button>
         </form>
         {% endif %}
-        <a class="small mt-3 d-inline-block" href="{% url 'portal:editar_matricula' aluno.pk m.pk %}">Editar matrícula</a>
+        <a class="btn btn-outline-primary btn-sm mt-3" href="{% url 'portal:editar_matricula' aluno.pk m.pk %}">Editar matrícula</a>
       </article>
       {% empty %}
       <div class="card p-4 text-secondary">Nenhuma matrícula cadastrada.</div>
@@ -137,7 +137,7 @@
             </div>
             <span class="form-text">JPG, PNG ou WEBP. A foto é reduzida e os dados de localização do celular são apagados.</span>
           </form>
-          {% if aluno.foto %}<form method="post" action="{% url 'portal:aluno_foto_enviar' aluno.pk %}">{% csrf_token %}<button class="btn btn-link btn-sm text-danger p-0" name="acao" value="remover">Remover foto</button></form>{% endif %}
+          {% if aluno.foto %}<form method="post" action="{% url 'portal:aluno_foto_enviar' aluno.pk %}">{% csrf_token %}<button class="btn btn-outline-danger btn-sm" name="acao" value="remover">Remover foto</button></form>{% endif %}
         </div>
         <ul class="documentos">
           {% for d in documentos %}
@@ -168,7 +168,7 @@
     <section id="financeiro" class="perfil-secao">
       <div class="d-flex justify-content-between align-items-baseline mb-3">
         <h2 class="h5 mb-0">Financeiro</h2>
-        {% if cobrancas_recentes %}<a class="small" href="{% url 'portal:financeiro_cobrancas' %}?q={{ aluno.nome|urlencode }}">Ver todo o histórico ({{ total_cobrancas }}) →</a>{% endif %}
+        {% if cobrancas_recentes %}<a class="btn btn-outline-primary btn-sm" href="{% url 'portal:financeiro_cobrancas' %}?q={{ aluno.nome|urlencode }}">Ver todo o histórico ({{ total_cobrancas }}) →</a>{% endif %}
       </div>
       <div class="card">
         {% if cobrancas_recentes %}

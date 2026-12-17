@@ -1,5 +1,5 @@
 {% extends 'portal/base.html' %}{% block title %}Convite de matrícula{% endblock %}{% block content %}
-<p><a href="{% url 'portal:matricula_convites' %}">← Convites de matrícula</a></p>
+<p><a class="back-link" href="{% url 'portal:matricula_convites' %}">← Convites de matrícula</a></p>
 <h1>Convite de matrícula</h1>
 <p class="text-secondary">{{ convite.get_status_display }} · criado em {{ convite.criado_em|date:'d/m/Y H:i' }}{% if convite.permanente %} · link permanente do site{% elif convite.link_origem_id %} · enviado pelo <a href="{% url 'portal:matricula_convite_detalhe' convite.link_origem_id %}">link do site</a>{% else %} · expira {{ convite.expira_em|date:'d/m/Y H:i' }}{% endif %}</p>
 
@@ -64,6 +64,6 @@
 {% endif %}
 
 {% if convite.status == 'ativado' and convite.atleta %}
-<p class="mt-3">Matrícula ativada em {{ convite.ativado_em|date:'d/m/Y H:i' }}. <a href="{% url 'portal:detalhe' convite.atleta.pk %}">Abrir cadastro do aluno →</a></p>
+<p class="mt-3">Matrícula ativada em {{ convite.ativado_em|date:'d/m/Y H:i' }}. <a class="btn btn-outline-primary btn-sm" href="{% url 'portal:detalhe' convite.atleta.pk %}">Abrir cadastro do aluno</a></p>
 {% endif %}
 {% endblock %}
