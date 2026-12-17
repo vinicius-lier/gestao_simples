@@ -185,3 +185,34 @@ img.perfil-avatar{object-fit:cover;background:#f5ebec}
 .recad-item>.status-badge{justify-self:start}
 .recad-acao{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 @media(max-width:767px){.recad-item{grid-template-columns:minmax(0,1fr) auto;padding:14px 16px}.recad-data{grid-column:1/-1;order:3}.recad-acao{grid-column:1/-1;justify-content:flex-start;order:4}.doc-foto,.documento,.doc-novo{padding-left:16px;padding-right:16px}}
+/* Incluir alunos na turma */
+.incluir-todos{padding:12px 24px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#fcfcfd;font-size:12px}
+.incluir-lista{list-style:none;margin:0;padding:0;max-height:68vh;overflow-y:auto}
+.incluir-item{border-bottom:1px solid var(--line)}
+.incluir-item:last-child{border-bottom:0}
+.incluir-rotulo{display:flex;align-items:center;gap:12px;padding:14px 24px;cursor:pointer;margin:0;transition:background .2s}
+.incluir-rotulo:hover{background:#fcf5f5}
+.incluir-rotulo .form-check-input{margin:0;flex-shrink:0;width:18px;height:18px}
+.incluir-item:has(input[name=alunos]:checked) .incluir-rotulo{background:#fbf1f2}
+.incluir-item.is-bloqueado .incluir-rotulo{cursor:default;background:none}
+.incluir-item.is-bloqueado .incluir-texto strong{color:#8a8a92}
+.incluir-texto{flex:1;min-width:0}
+.incluir-texto strong{display:block;font-size:13px;font-weight:600}
+.incluir-texto>span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.incluir-rotulo>.status-badge{flex-shrink:0}
+.incluir-sem_turma{background:#fff6e7;color:#a88437}
+.incluir-outra_turma{background:#eef3fb;color:#43699e}
+.incluir-nova{background:#eafbf1;color:#1f9d55}
+.incluir-na_turma{background:#f2f3f5;color:#525961}
+.incluir-resumo{position:sticky;top:24px}
+@media(max-width:767px){.incluir-rotulo{padding:14px 16px;flex-wrap:wrap}.incluir-texto{flex-basis:calc(100% - 80px)}.incluir-rotulo>.status-badge{margin-left:30px}.incluir-todos{padding:12px 16px}.incluir-lista{max-height:none}.incluir-resumo{position:static}}
+.incluir-turma{display:flex;flex-direction:row;align-items:center;gap:12px;flex-wrap:wrap}.incluir-turma .form-select{flex:1;min-width:220px;max-width:520px}
+.incluir-escolha{margin:0 24px 14px 54px;padding:12px 14px;border-radius:10px;background:#faf9fb;border:1px dashed var(--line);font-size:12px}
+.incluir-escolha legend{font-size:12px;font-weight:600;margin-bottom:8px}
+.incluir-escolha .form-check{margin-bottom:4px}
+.incluir-escolha.is-pendente{border-color:#b5242c;border-style:solid;background:#fdf3f4}
+.incluir-cobrar{margin-left:22px;margin-top:6px}
+.incluir-outra_turma{white-space:nowrap}
+@media(max-width:767px){.incluir-escolha{margin:0 16px 14px}}
+.incluir-escolha .form-check,.incluir-todos .form-check{display:flex;align-items:flex-start;gap:8px;padding-left:0}
+.incluir-escolha .form-check-input,.incluir-todos .form-check-input{margin:2px 0 0;float:none;flex-shrink:0}

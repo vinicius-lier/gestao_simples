@@ -402,6 +402,97 @@ def cadastros(request, tipo, pk=None, novo=False, excluir=False, detalhe=False):
     })
 
 
+def _turmas_para_incluir(academia):
+    from modalidades.models import Turma
+    return (Turma.objects.filter(academia=academia, ativo=True, modalidade__academia=academia)
+            .select_related('modalidade', 'unidade').order_by('modalidade__nome', 'nome'))
+
+
+@academia_required
+def turma_incluir_escolher(request):
+    """Entrada de "Incluir alunos em turma": escolhe a turma e segue para a
+    lista de alunos dela."""
+    if not request.administrador_academia:
+        raise PermissionDenied('Somente o administrador da academia inclui alunos nas turmas.')
+    turmas = _turmas_para_incluir(request.academia)
+    escolhida = request.GET.get('turma', '')
+    if escolhida.isdigit() and turmas.filter(pk=int(escolhida)).exists():
+        return redirect('portal:turma_incluir_alunos', pk=int(escolhida))
+    return render(request, 'portal/turma_incluir_alunos.html', {'turma': None, 'turmas': turmas})
+
+
+@academia_required
+@require_http_methods(['GET', 'POST'])
+def turma_incluir_alunos(request, pk):
+    """Inclui vários alunos na turma de uma vez: quem já tem matrícula da
+    modalidade muda de turma; quem não tem ganha uma matrícula nova com os
+    valores da turma (regras em ``services_turma``)."""
+    if not request.administrador_academia:
+        raise PermissionDenied('Somente o administrador da academia inclui alunos nas turmas.')
+    from modalidades.models import Turma
+    from .forms import IncluirAlunosForm
+    from . import services_turma
+
+    turma = get_object_or_404(
+        Turma.objects.select_related('modalidade', 'unidade', 'docente', 'academia'),
+        pk=pk, academia=request.academia, modalidade__academia=request.academia,
+    )
+    situacoes = services_turma.situacoes(turma)
+    form = IncluirAlunosForm(request.POST if request.method == 'POST' else None, turma=turma, situacoes=situacoes)
+    if request.method == 'POST' and turma.ativo and form.is_valid():
+        try:
+            resultado = services_turma.incluir_alunos(
+                turma, form.cleaned_data['alunos'],
+                escolhas=form.cleaned_data['escolhas'],
+                primeiro_vencimento=form.cleaned_data['primeiro_vencimento'],
+                cobrar_taxa=form.cleaned_data['cobrar_taxa'],
+            )
+        except ValidationError as error:
+            form.add_error(None, ValidationError(error.messages))
+        else:
+            partes = []
+            if resultado.transferidas:
+                n = len(resultado.transferidas)
+                partes.append(f'{n} mudou de turma' if n == 1 else f'{n} mudaram de turma')
+            if resultado.nas_duas:
+                n = len(resultado.nas_duas)
+                partes.append(f'{n} ficou nas duas turmas' if n == 1 else f'{n} ficaram nas duas turmas')
+            if resultado.novas:
+                n = len(resultado.novas)
+                partes.append(f'{n} matrícula nova' if n == 1 else f'{n} matrículas novas')
+            if resultado.total:
+                total = resultado.total
+                messages.success(
+                    request,
+                    f'{turma.nome}: {total} aluno{"s" if total > 1 else ""} incluído{"s" if total > 1 else ""} '
+                    f'({", ".join(partes)}).',
+                )
+            if resultado.ignorados:
+                messages.warning(request, f'{len(resultado.ignorados)} aluno(s) não foram incluídos: a situação deles mudou. Confira a lista.')
+                return redirect('portal:turma_incluir_alunos', pk=turma.pk)
+            return redirect('portal:turmas_detalhe', pk=turma.pk)
+
+    contagem = {codigo: 0 for codigo in (
+        services_turma.SEM_TURMA, services_turma.OUTRA_TURMA, services_turma.NOVA, services_turma.NA_TURMA)}
+    for situacao in situacoes:
+        if situacao.codigo in contagem:
+            contagem[situacao.codigo] += 1
+    marcados = {str(v) for v in form['alunos'].value() or []} if form.is_bound else set()
+    for situacao in situacoes:  # devolve as respostas se o form voltar com erro
+        situacao.acao_marcada = request.POST.get(f'acao_{situacao.aluno.pk}', '')
+        situacao.cobrar_marcado = bool(request.POST.get(f'cobrar_{situacao.aluno.pk}'))
+    return render(request, 'portal/turma_incluir_alunos.html', {
+        'turma': turma,
+        'turmas': _turmas_para_incluir(request.academia),
+        'form': form,
+        'situacoes': situacoes,
+        'contagem': contagem,
+        'marcados': marcados,
+        'selecionaveis': sum(1 for s in situacoes if s.selecionavel),
+        'taxa': turma.taxa_matricula if turma.taxa_matricula and turma.taxa_matricula > 0 else None,
+    })
+
+
 @academia_required
 def financeiro_dashboard(request):
     from financeiro.models import Mensalidade

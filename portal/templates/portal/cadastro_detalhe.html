@@ -17,7 +17,7 @@
         </p>
       </div>
     </div>
-    {% if request.administrador_academia %}<div class="perfil-acoes"><a class="btn btn-primary" href="/{{ tipo }}/{{ obj.pk }}/editar/">Editar</a></div>{% endif %}
+    {% if request.administrador_academia %}<div class="perfil-acoes">{% if tipo == 'turmas' and obj.ativo %}<a class="btn btn-primary" href="{% url 'portal:turma_incluir_alunos' obj.pk %}">＋ Incluir alunos</a><a class="btn btn-outline-primary" href="/{{ tipo }}/{{ obj.pk }}/editar/">Editar</a>{% else %}<a class="btn btn-primary" href="/{{ tipo }}/{{ obj.pk }}/editar/">Editar</a>{% endif %}</div>{% endif %}
   </div>
   <dl class="perfil-numeros">
     <div><dt>Alunos ativos</dt><dd>{{ alunos_ativos }}</dd></div>
@@ -64,7 +64,7 @@
   <div class="col-lg-8">
     {% if tipo == 'turmas' %}
     <section class="perfil-secao">
-      <h2 class="h5 mb-3">Alunos matriculados</h2>
+      <div class="d-flex justify-content-between align-items-center gap-2 mb-3"><h2 class="h5 mb-0">Alunos matriculados</h2>{% if request.administrador_academia and obj.ativo %}<a class="small" href="{% url 'portal:turma_incluir_alunos' obj.pk %}">＋ Incluir alunos</a>{% endif %}</div>
       <div class="card">
         {% if matriculas_ativas %}
         <ul class="list-unstyled mb-0">
@@ -73,7 +73,7 @@
           {% endfor %}
         </ul>
         {% else %}
-        <p class="text-secondary p-4 mb-0">Nenhum aluno com matrícula ativa nesta turma.</p>
+        <p class="text-secondary p-4 mb-0">Nenhum aluno com matrícula ativa nesta turma.{% if request.administrador_academia and obj.ativo %} <a href="{% url 'portal:turma_incluir_alunos' obj.pk %}">Incluir alunos</a>{% endif %}</p>
         {% endif %}
       </div>
     </section>

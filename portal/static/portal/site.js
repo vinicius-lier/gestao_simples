@@ -84,6 +84,83 @@
     }));
   }
 
+  // Incluir alunos na turma: busca, filtro por situação, "selecionar todos"
+  // (só os visíveis) e contador. Sem JS, a lista completa continua funcionando.
+  const seletorTurma = document.querySelector('[data-incluir-turma]');
+  if (seletorTurma) {
+    seletorTurma.querySelector('[data-incluir-turma-botao]').hidden = true;
+    seletorTurma.querySelector('select').addEventListener('change', event => { if (event.target.value) seletorTurma.submit(); });
+  }
+  const incluir = document.querySelector('[data-incluir-alunos]');
+  if (incluir) {
+    const itens = [...incluir.querySelectorAll('.incluir-item')];
+    const busca = incluir.querySelector('[data-incluir-busca]');
+    const filtro = incluir.querySelector('[data-incluir-filtro]');
+    const todos = incluir.querySelector('[data-incluir-todos]');
+    const vazio = incluir.querySelector('[data-incluir-vazio]');
+    const contador = incluir.querySelector('[data-incluir-contador]');
+    const enviar = incluir.querySelector('[data-incluir-enviar]');
+    const semAcento = texto => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const caixa = item => item.querySelector('input[name=alunos]');
+    incluir.querySelector('[data-incluir-filtros]').hidden = false;
+    incluir.querySelector('[data-incluir-todos-linha]').hidden = false;
+    // Quem está em outra turma: a pergunta "troca ou fica nas duas" aparece
+    // ao marcar o aluno; "cobrar também" só para quem fica nas duas.
+    function escolhas() {
+      itens.forEach(item => {
+        const escolha = item.querySelector('[data-incluir-escolha]');
+        if (!escolha) return;
+        escolha.hidden = !caixa(item).checked;
+        const cobrar = escolha.querySelector('[data-incluir-cobrar]');
+        if (cobrar) cobrar.hidden = !escolha.querySelector('input[value=duas]').checked;
+        if (escolha.querySelector('input[type=radio]:checked')) escolha.classList.remove('is-pendente');
+      });
+    }
+    function atualizar() {
+      escolhas();
+      const marcados = incluir.querySelectorAll('input[name=alunos]:checked').length;
+      contador.textContent = marcados ? `${marcados} aluno${marcados > 1 ? 's' : ''} selecionado${marcados > 1 ? 's' : ''}` : 'Nenhum aluno selecionado';
+      enviar.disabled = !marcados;
+      const visiveis = itens.filter(item => !item.hidden && caixa(item));
+      todos.checked = visiveis.length > 0 && visiveis.every(item => caixa(item).checked);
+      todos.indeterminate = !todos.checked && visiveis.some(item => caixa(item).checked);
+      todos.disabled = !visiveis.length;
+    }
+    function filtrar() {
+      const termo = semAcento(busca.value.trim());
+      let algum = false;
+      itens.forEach(item => {
+        item.hidden = (termo && !semAcento(item.dataset.nome).includes(termo)) || (filtro.value && item.dataset.situacao !== filtro.value);
+        algum = algum || !item.hidden;
+      });
+      if (vazio) vazio.hidden = algum;
+      atualizar();
+    }
+    busca.addEventListener('input', filtrar);
+    filtro.addEventListener('change', filtrar);
+    todos.addEventListener('change', () => {
+      itens.forEach(item => { if (!item.hidden && caixa(item)) caixa(item).checked = todos.checked; });
+      atualizar();
+    });
+    incluir.addEventListener('change', event => {
+      if (event.target.name === 'alunos' || event.target.name.startsWith('acao_')) atualizar();
+    });
+    incluir.addEventListener('submit', event => {
+      const pendente = itens.find(item => {
+        const escolha = item.querySelector('[data-incluir-escolha]');
+        return escolha && caixa(item).checked && !escolha.querySelector('input[type=radio]:checked');
+      });
+      if (!pendente) return;
+      event.preventDefault();
+      busca.value = ''; filtro.value = ''; filtrar();
+      const escolha = pendente.querySelector('[data-incluir-escolha]');
+      escolha.classList.add('is-pendente');
+      escolha.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      escolha.querySelector('input[type=radio]').focus({ preventScroll: true });
+    });
+    atualizar();
+  }
+
   const form = document.querySelector('[data-wizard]');
   if (!form) return;
   const panels = [...form.querySelectorAll('[data-panel]')];

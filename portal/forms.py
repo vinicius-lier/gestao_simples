@@ -537,3 +537,72 @@ class ChavePixForm(forms.Form):
             except ChavePixInvalida as erro:
                 self.add_error('chave', str(erro))
         return dados
+
+
+class IncluirAlunosForm(forms.Form):
+    """Seleção dos alunos que entram na turma (só os que podem entrar, ver
+    ``services_turma``) e as condições das matrículas novas."""
+
+    alunos = forms.ModelMultipleChoiceField(
+        queryset=Atleta.objects.none(),
+        error_messages={'required': 'Selecione pelo menos um aluno.'},
+    )
+    primeiro_vencimento = forms.DateField(
+        label='Primeiro vencimento',
+        required=False,
+        widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date', 'class': 'form-control'}),
+        help_text='Em branco: o próximo dia de vencimento a partir de hoje.',
+    )
+    cobrar_taxa = forms.BooleanField(label='Cobrar taxa de matrícula', required=False)
+
+    def __init__(self, *args, turma, situacoes, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.turma = turma
+        self.situacoes = {s.aluno.pk: s for s in situacoes}
+        self.fields['alunos'].queryset = Atleta.objects.filter(
+            academia=turma.academia, pk__in=[s.aluno.pk for s in situacoes if s.selecionavel],
+        )
+        self.fields['cobrar_taxa'].widget.attrs['class'] = 'form-check-input'
+
+    def clean(self):
+        """Quem já está em outra turma da mesma modalidade precisa da
+        resposta: troca de turma ou fica nas duas (campos ``acao_<pk>`` e
+        ``cobrar_<pk>`` de cada aluno, fora dos campos do form)."""
+        from . import services_turma
+
+        dados = super().clean()
+        escolhas = {}
+        sem_resposta = []
+        for aluno in dados.get('alunos') or []:
+            situacao = self.situacoes.get(aluno.pk)
+            if situacao is None or situacao.codigo != services_turma.OUTRA_TURMA:
+                continue
+            acao = self.data.get(f'acao_{aluno.pk}')
+            if acao not in (services_turma.TROCA, services_turma.DUAS):
+                sem_resposta.append(aluno.nome)
+                continue
+            cobrar = acao == services_turma.DUAS and bool(self.data.get(f'cobrar_{aluno.pk}'))
+            if cobrar and self.turma.valor_mensalidade is None:
+                raise ValidationError('A turma não tem valor de mensalidade: não dá para cobrar a segunda turma.')
+            escolhas[aluno.pk] = services_turma.Escolha(acao, cobrar)
+        if sem_resposta:
+            raise ValidationError(
+                'Diga se fica nas duas turmas ou se troca de turma: ' + ', '.join(sem_resposta) + '.'
+            )
+        dados['escolhas'] = escolhas
+        return dados
+
+    def clean_primeiro_vencimento(self):
+        valor = self.cleaned_data.get('primeiro_vencimento')
+        if valor is None:
+            return None
+        if valor < timezone.localdate():
+            raise ValidationError('O primeiro vencimento não pode ser anterior a hoje. Deixe em branco para usar o próximo.')
+        fixo = self.turma.academia.dia_vencimento_fixo
+        if fixo and valor.day != fixo:
+            raise ValidationError(f'O vencimento deve ser no dia {fixo}.')
+        return valor
+
+    def clean_cobrar_taxa(self):
+        taxa = self.turma.taxa_matricula
+        return bool(self.cleaned_data.get('cobrar_taxa')) and taxa is not None and taxa > 0

@@ -1,0 +1,116 @@
+{% extends 'portal/base.html' %}{% block title %}Incluir alunos{% if turma %} · {{ turma.nome }}{% endif %}{% endblock %}{% block content %}
+{% if turma %}<a href="{% url 'portal:turmas_detalhe' turma.pk %}" class="back-link">← {{ turma.nome }}</a>{% else %}<a href="{% url 'portal:turmas' %}" class="back-link">← Turmas</a>{% endif %}
+
+<div class="hero-dashboard mt-3">
+  <div>
+    <p class="eyebrow">Turmas</p>
+    <h1>Incluir alunos em turma<span class="title-dot">.</span></h1>
+    {% if turma %}<p class="text-secondary mb-0">{{ turma.modalidade.nome }} · {{ turma.nome }}{% if turma.unidade %} · {{ turma.unidade.nome }}{% endif %}{% if turma.horario %} · {{ turma.dias_semana|default:'' }} {{ turma.horario|time:'H:i' }}{% endif %}{% if turma.valor_mensalidade is not None %} · R$ {{ turma.valor_mensalidade }}{% endif %}</p>
+    {% else %}<p class="text-secondary mb-0">Escolha a turma para ver a relação de alunos.</p>{% endif %}
+  </div>
+</div>
+
+<form method="get" action="{% url 'portal:turma_incluir_escolher' %}" class="card p-3 mb-4 incluir-turma" data-incluir-turma>
+  <label class="form-label mb-0" for="incluir-turma">Turma</label>
+  <select id="incluir-turma" name="turma" class="form-select" required>
+    {% if not turma %}<option value="">Escolha a turma…</option>{% endif %}
+    {% regroup turmas by modalidade.nome as grupos %}
+    {% for grupo in grupos %}<optgroup label="{{ grupo.grouper }}">{% for t in grupo.list %}<option value="{{ t.pk }}"{% if turma and t.pk == turma.pk %} selected{% endif %}>{{ t.nome }}{% if t.unidade %} · {{ t.unidade.nome }}{% endif %}{% if t.horario %} · {{ t.dias_semana|default:'' }} {{ t.horario|time:'H:i' }}{% endif %}</option>{% endfor %}</optgroup>{% endfor %}
+  </select>
+  <button class="btn btn-outline-primary" data-incluir-turma-botao>Abrir</button>
+</form>
+
+{% if not turma %}
+{% if not turmas %}<div class="card p-4 text-secondary">Nenhuma turma ativa. <a href="{% url 'portal:turmas_novo' %}">Cadastre uma turma</a> primeiro.</div>{% endif %}
+{% elif not turma.ativo %}
+<div class="card p-4 text-secondary">Esta turma está inativa. <a href="{% url 'portal:turmas_editar' turma.pk %}">Ative a turma</a> antes de incluir alunos.</div>
+{% else %}
+<form method="post" class="row g-4" data-incluir-alunos>{% csrf_token %}
+  <div class="col-lg-8">
+    {% for e in form.non_field_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+    {% for e in form.alunos.errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+    <section class="card directory">
+      <div class="directory-heading">
+        <h2 class="h6 mb-0">Alunos ativos <span class="count-pill">{{ situacoes|length }}</span></h2>
+        <span class="small text-secondary">{{ contagem.na_turma }} já na turma</span>
+      </div>
+      <div class="filter-bar" hidden data-incluir-filtros>
+        <div class="search-input"><label for="incluir-busca" class="visually-hidden">Buscar por nome</label><input id="incluir-busca" class="form-control" type="search" placeholder="Buscar por nome…" autocomplete="off" data-incluir-busca></div>
+        <label for="incluir-filtro" class="visually-hidden">Mostrar</label>
+        <select id="incluir-filtro" class="form-select" data-incluir-filtro>
+          <option value="">Todos</option>
+          <option value="sem_turma">Sem turma ({{ contagem.sem_turma }})</option>
+          <option value="outra_turma">Em outra turma ({{ contagem.outra_turma }})</option>
+          <option value="nova">Sem matrícula em {{ turma.modalidade.nome }} ({{ contagem.nova }})</option>
+          <option value="na_turma">Já nesta turma ({{ contagem.na_turma }})</option>
+        </select>
+      </div>
+      <div class="incluir-todos" hidden data-incluir-todos-linha>
+        <label class="form-check mb-0"><input class="form-check-input" type="checkbox" data-incluir-todos> <span class="form-check-label">Selecionar todos os da lista</span></label>
+      </div>
+      {% if situacoes %}
+      <ul class="incluir-lista">
+        {% for s in situacoes %}
+        <li class="incluir-item{% if not s.selecionavel %} is-bloqueado{% endif %}" data-nome="{{ s.aluno.nome|lower }}" data-situacao="{{ s.codigo }}">
+          <label class="incluir-rotulo">
+            {% if s.selecionavel %}<input class="form-check-input" type="checkbox" name="alunos" value="{{ s.aluno.pk }}"{% if s.aluno.pk|stringformat:'s' in marcados %} checked{% endif %}>{% else %}<input class="form-check-input" type="checkbox" disabled{% if s.codigo == 'na_turma' %} checked{% endif %} aria-label="{{ s.aluno.nome }}: indisponível">{% endif %}
+            <span class="avatar" aria-hidden="true">{{ s.aluno.nome|first|upper }}</span>
+            <span class="incluir-texto">
+              <strong>{{ s.aluno.nome }}</strong>
+              <span>{% if s.codigo == 'na_turma' %}Já está nesta turma
+                {% elif s.codigo == 'sem_turma' %}Matrícula de {{ turma.modalidade.nome }} sem turma · entra nesta, mensalidade de R$ {{ s.matricula.valor_mensalidade }} continua
+                {% elif s.codigo == 'outra_turma' %}Está em {{ s.matricula.turma.nome }} · mensalidade de R$ {{ s.matricula.valor_mensalidade }}
+                {% elif s.codigo == 'nova' %}Sem matrícula em {{ turma.modalidade.nome }} · ganha matrícula nova de R$ {{ turma.valor_mensalidade }}
+                {% elif s.codigo == 'aguardando' %}Matrícula aguardando ativação · ative pelo <a href="{% url 'portal:detalhe' s.aluno.pk %}">cadastro do aluno</a>
+                {% elif s.codigo == 'sem_valor' %}Sem matrícula em {{ turma.modalidade.nome }} · defina o valor da mensalidade da turma para matricular{% endif %}</span>
+            </span>
+            <span class="status-badge incluir-{{ s.codigo }}">{% if s.codigo == 'na_turma' %}Na turma{% elif s.codigo == 'sem_turma' %}Sem turma{% elif s.codigo == 'outra_turma' %}Em {{ s.matricula.turma.nome|truncatechars:18 }}{% elif s.codigo == 'nova' %}Matrícula nova{% else %}Indisponível{% endif %}</span>
+          </label>
+          {% if s.codigo == 'outra_turma' %}
+          <fieldset class="incluir-escolha{% if form.errors and not s.acao_marcada and s.aluno.pk|stringformat:'s' in marcados %} is-pendente{% endif %}" data-incluir-escolha>
+            <legend>{{ s.aluno.nome }} já está em {{ s.matricula.turma.nome }}. Como fica?</legend>
+            <div class="form-check"><input class="form-check-input" type="radio" name="acao_{{ s.aluno.pk }}" id="acao-troca-{{ s.aluno.pk }}" value="troca"{% if s.acao_marcada == 'troca' %} checked{% endif %}><label class="form-check-label" for="acao-troca-{{ s.aluno.pk }}"><strong>Troca de turma</strong>: sai de {{ s.matricula.turma.nome }} e vem para {{ turma.nome }}. A mensalidade continua a mesma.</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="acao_{{ s.aluno.pk }}" id="acao-duas-{{ s.aluno.pk }}" value="duas"{% if s.acao_marcada == 'duas' %} checked{% endif %}><label class="form-check-label" for="acao-duas-{{ s.aluno.pk }}"><strong>Fica nas duas</strong>: continua em {{ s.matricula.turma.nome }} e entra também em {{ turma.nome }}.</label></div>
+            {% if turma.valor_mensalidade is not None %}
+            <div class="form-check incluir-cobrar" data-incluir-cobrar><input class="form-check-input" type="checkbox" name="cobrar_{{ s.aluno.pk }}" id="cobrar-{{ s.aluno.pk }}"{% if s.cobrar_marcado %} checked{% endif %}><label class="form-check-label" for="cobrar-{{ s.aluno.pk }}">Cobrar também a mensalidade de {{ turma.nome }} (R$ {{ turma.valor_mensalidade }}). Desmarcado: sem cobrança extra.</label></div>
+            {% else %}
+            <p class="small text-secondary mb-0 incluir-cobrar" data-incluir-cobrar>Fica nas duas sem cobrança extra (a turma não tem valor de mensalidade).</p>
+            {% endif %}
+          </fieldset>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="text-secondary p-4 mb-0" hidden data-incluir-vazio>Nenhum aluno encontrado com esse filtro.</p>
+      {% else %}
+      <div class="empty-state"><h3 class="h5">Nenhum aluno ativo</h3><p>Cadastre alunos ou importe as fichas para incluí-los nas turmas.</p></div>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="col-lg-4">
+    <section class="card p-4 incluir-resumo">
+      <h2 class="perfil-titulo">Como fica</h2>
+      <ul class="small text-secondary ps-3">
+        <li class="mb-2">Quem tem matrícula de {{ turma.modalidade.nome }} <strong>sem turma</strong> entra nesta{% if turma.unidade %} (polo {{ turma.unidade.nome }}){% endif %}. A mensalidade e o vencimento não mudam.</li>
+        <li class="mb-2">Quem <strong>já está em outra turma</strong> de {{ turma.modalidade.nome }}: você escolhe se troca de turma ou se fica nas duas, e se a segunda turma é cobrada.</li>
+        <li>Quem não tem matrícula em {{ turma.modalidade.nome }} ganha uma <strong>matrícula nova</strong>{% if turma.valor_mensalidade is not None %} de R$ {{ turma.valor_mensalidade }}{% endif %}, já ativa.</li>
+      </ul>
+      <h3 class="h6 mt-4">Início da cobrança</h3>
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.primeiro_vencimento.id_for_label }}">{{ form.primeiro_vencimento.label }}</label>
+        {{ form.primeiro_vencimento }}
+        <div class="form-text">Para as matrículas novas e para quem fica nas duas com cobrança. {{ form.primeiro_vencimento.help_text }}</div>
+        {% for e in form.primeiro_vencimento.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+      </div>
+      {% if taxa %}
+      <div class="form-check mb-1">{{ form.cobrar_taxa }} <label class="form-check-label" for="{{ form.cobrar_taxa.id_for_label }}">Cobrar taxa de matrícula (R$ {{ taxa }})</label></div>
+      <div class="form-text mb-3">Só nas matrículas novas. Gerada para hoje e enviada ao responsável. Deixe desmarcado para quem já treinava na escola.</div>
+      {% endif %}
+      <button class="btn btn-primary w-100 mt-2"{% if not selecionaveis %} disabled{% endif %} data-incluir-enviar>Incluir alunos selecionados</button>
+      <p class="small text-secondary text-center mt-2 mb-0" aria-live="polite" data-incluir-contador></p>
+    </section>
+  </aside>
+</form>
+{% endif %}
+{% endblock %}
