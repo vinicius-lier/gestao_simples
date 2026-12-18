@@ -64,7 +64,7 @@
   <div class="col-lg-8">
     {% if tipo == 'turmas' %}
     <section class="perfil-secao">
-      <div class="d-flex justify-content-between align-items-center gap-2 mb-3"><h2 class="h5 mb-0">Alunos matriculados</h2>{% if request.administrador_academia and obj.ativo %}<a class="small" href="{% url 'portal:turma_incluir_alunos' obj.pk %}">＋ Incluir alunos</a>{% endif %}</div>
+      <div class="d-flex justify-content-between align-items-center gap-2 mb-3"><h2 class="h5 mb-0">Alunos matriculados</h2>{% if request.administrador_academia and obj.ativo %}<a class="btn btn-outline-primary btn-sm" href="{% url 'portal:turma_incluir_alunos' obj.pk %}">＋ Incluir alunos</a>{% endif %}</div>
       <div class="card">
         {% if matriculas_ativas %}
         <ul class="list-unstyled mb-0">

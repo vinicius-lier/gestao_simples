@@ -224,3 +224,6 @@ img.perfil-avatar{object-fit:cover;background:#f5ebec}
 /* Oculta as barras sem impedir a rolagem do conteudo. */
 html,*{scrollbar-width:none;-ms-overflow-style:none}
 *::-webkit-scrollbar{display:none;width:0;height:0}
+.acoes-cell a,.acoes-cell form{margin:0 6px 0 0;vertical-align:middle}
+.table .btn-sm,.acoes-cell .btn{padding:6px 12px;font-size:12px;border-radius:9px;font-weight:600}
+.back-link,.pagination-bar a{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;font-size:12px;font-weight:600;color:var(--ink);text-decoration:none;transition:background .2s,border-color .2s}.back-link:hover,.pagination-bar a:hover{background:#faf0f1;border-color:#dfbec1;color:var(--green)}
